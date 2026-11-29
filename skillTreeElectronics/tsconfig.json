@@ -1,6 +1,6 @@
 {
   "extends": "astro/tsconfigs/strict",
-  "include": [".astro/types.d.ts", "**/*"],
+  "include": [".astro/types.d.ts", "**/*", "src/ts/engine/skilltree-engine/.ts"],
   "exclude": ["dist"],
   "compilerOptions": {
     "paths": {
