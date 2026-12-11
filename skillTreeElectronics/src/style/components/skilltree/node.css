@@ -1,0 +1,39 @@
+.node {
+  /* Styling & Effects */
+  background-color: color-mix(in srgb, #1c3f07 80%, transparent);
+  transition: background-color 300ms ease-out;
+  filter: drop-shadow(0px 0px 20px rgba(54, 54, 54, 0.2));
+
+  /* Hexagon */
+  position: relative;
+  width: 150px;
+  aspect-ratio: 1 / cos(30deg);
+  clip-path: polygon(50% -50%, 100% 50%, 50% 150%, 0 50%);
+
+  /* Display & Inner Items */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+
+  container-type: inline-size;
+}
+
+.node:hover {
+  background-color: color-mix(in srgb, #1c3f07 90%, white);
+  cursor: pointer;
+}
+
+.node:active {
+  background-color: color-mix(in srgb, #1c3f07 80%, white);
+  
+}
+
+
+.node .node_title {
+font-size: 10cqi;
+overflow-wrap: break-word;
+width: 100%;
+text-align: center;
+font-weight: bold;
+}

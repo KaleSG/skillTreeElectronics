@@ -2,12 +2,14 @@
 import PageBase from "@components/pages/PageBase.astro";
 import EmbeddedCanvas from "@components/ui/EmbeddedCanvas/EmbeddedCanvas.astro";
 import "@style/global.css";
+import "@style/components/skilltree/skilltree.css";
 ---
 
 <PageBase PageTitle="Skill Tree">
   <div id="viewport">
-    <EmbeddedCanvas>
-      <div id="idk"></div>
+    <EmbeddedCanvas id="canvs">
+      <div id="skiltree-content-frame">
+      </div>
     </EmbeddedCanvas>
   </div>
 </PageBase>
@@ -19,16 +21,10 @@ import "@style/global.css";
     overflow: hidden;
     border: 2px solid var(--color-fg-muted-1-accented);
     border-radius: 1rem;
-    box-shadow: 0px 0px 20px 1px
-      color-mix(in srgb, var(--color-fg-base-accented) 20%, transparent);
-
-    #idk {
-      width: 50px;
-      height: 50px;
-      background-color: red;
-    }
-    #idk:active {
-      background-color: blue;
-    }
+    box-shadow: 0px 0px 20px 1px color-mix(in srgb, var(--color-fg-base-accented) 20%, transparent);
   }
 </style>
+<script>
+  import "@ts/engine/canvas_node_engine";
+
+</script>
