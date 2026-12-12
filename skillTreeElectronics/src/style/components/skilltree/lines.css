@@ -10,7 +10,7 @@
 .stroked-line,
 .skill-tree-line {
   stroke: color-mix(in srgb, #0f2802 50%, transparent);
-  stroke-width: 10px;
+  stroke-width: 0.7rem;
   filter: drop-shadow(0px 0px 5px rgba(119, 119, 119, 0.1));
   stroke-linecap:round;
   z-index: 0;
