@@ -3,10 +3,13 @@ import { drawNodeOnCanvas, drawLineOnCanvas } from "./draw";
 // critical classes
 export const node_title_class: string = "node_title";
 export const node_line_class: string = "skill-tree-line";
+export const node_line_active_class: string = "unlock";
 export const node_class: string = "node";
+export const node_unlocks_class: string = "unlocks";
+export const node_prior_class: string = "prior";
 
 //attribute names
-export const node_id_attribute_tag = "node-id"
+export const node_id_attribute_tag = "node-id";
 
 type node_id = string;
 
@@ -22,6 +25,8 @@ interface CanvasNode {
   prior_nodes: node_id[]; // This shouldnt be initialized manully, validateNodeArray takes care of this. probably wrap in a constructor later for validation.
   position?: coordinate | undefined;
   node_element?: HTMLElement | null;
+  next_edges: SVGLineElement[];
+  prior_edges: SVGLineElement[];
 }
 
 // String Params
@@ -200,8 +205,43 @@ function validateNodeArray(canvas_nodes: CanvasNode[]): Record<node_id, CanvasNo
 
 // Creates new CanvasNode interface object from title, id, and next_node id's. prior_nodes are generated in validation to ensure linearity.
 function createCanvasNodeMetadata(title: string, id: node_id, next_nodes: node_id[]): CanvasNode {
-  return { node_title: title, id: id, next_nodes: next_nodes, prior_nodes: [] };
+  return { node_title: title, id: id, next_nodes: next_nodes, prior_nodes: [], next_edges: [], prior_edges: [] };
 }
+
+/** creates an array of all node paths from root to the target node given a node_by_id record. */
+function getPathsFromRoot(target_node: CanvasNode, node_by_id: Record<node_id, CanvasNode>): CanvasNode[][] {
+  const pathsFromRoot: CanvasNode[][] = [];
+  if (target_node.id == worldRootNodeId) return [[target_node]]; // just return one path of itself if the hovered node is just the root itself.
+
+  const traversalPaths: CanvasNode[][] = [];
+
+  // initialize first prior_nodes
+  for (const prior_node_id of target_node.prior_nodes) {
+    const prior_node: CanvasNode = node_by_id[prior_node_id];
+    traversalPaths.push([prior_node, target_node]);
+  }
+
+  while (traversalPaths.length !== 0) {
+    const currentPath: CanvasNode[] | undefined = traversalPaths.pop();
+    if (currentPath !== undefined) {
+      const currentNode: CanvasNode | undefined = currentPath.at(0);
+
+      if (currentNode !== undefined) {
+        if (currentNode.id == worldRootNodeId) {
+          pathsFromRoot.push(currentPath);
+        } else {
+          for (const prior_node_id of currentNode.prior_nodes) {
+            const prior_node: CanvasNode = node_by_id[prior_node_id];
+            traversalPaths.push([prior_node, ...currentPath]);
+          }
+        }
+      }
+    }
+  }
+
+  return pathsFromRoot;
+}
+
 // Load nodes onto canvas from interface
 function loadNodesOntoCanvas(canvas_nodes: CanvasNode[], canvas: HTMLElement | null): Record<node_id, CanvasNode> {
   if (canvas === null) {
@@ -212,11 +252,10 @@ function loadNodesOntoCanvas(canvas_nodes: CanvasNode[], canvas: HTMLElement | n
 
   // Draw Nodes + assigns node-ids
   canvas_nodes.forEach((node) => {
-    node.position = { x: 800 * Math.random(), y: 800 * Math.random() };
+    node.position = { x: 1500 * Math.random(), y: 1500 * Math.random() };
     const drawnNode: HTMLElement | null = drawNodeOnCanvas(node.position.x, node.position.y, canvas, node.node_title);
-    drawnNode?.setAttribute(node_id_attribute_tag,node.id);
+    drawnNode?.setAttribute(node_id_attribute_tag, node.id);
     node.node_element = drawnNode;
-    
   });
 
   //Draw Edges
@@ -224,40 +263,121 @@ function loadNodesOntoCanvas(canvas_nodes: CanvasNode[], canvas: HTMLElement | n
     for (const next_node_id of node.next_nodes) {
       const next_node = node_by_id[next_node_id];
       if (node.position !== undefined && next_node.position !== undefined) {
-        drawLineOnCanvas(node.position?.x, node.position?.y, next_node.position?.x, next_node.position?.y, canvas);
+        const next_edge = drawLineOnCanvas(
+          node.position?.x,
+          node.position?.y,
+          next_node.position?.x,
+          next_node.position?.y,
+          canvas,
+        );
+        node.next_edges.push(next_edge);
+        next_node.prior_edges.push(next_edge);
       }
     }
   });
 
   // setup node_hover handler using canvas as event listener
 
-  canvas?.addEventListener('mouseover',(event)=>{
+  //over
+  canvas?.addEventListener("mouseover", (event) => {
     const target = event.target;
 
-    if (target instanceof HTMLElement ) {
+    if (target instanceof HTMLElement) {
       if (target.hasAttribute(node_id_attribute_tag)) {
         // get node data from node_id
         const node_attribute_id: node_id | null = target.getAttribute(node_id_attribute_tag);
 
         if (node_attribute_id !== null) {
-           const node_data: CanvasNode = node_by_id[node_attribute_id];
+          const node_data: CanvasNode = node_by_id[node_attribute_id];
 
-           console.log(node_data);
+          // next-edge highlighting
+          node_data.next_edges.forEach((edge) => {
+            edge.classList.add(node_line_active_class);
+          });
+
+          //next-node highlighting
+          node_data.next_nodes.forEach((node_id) => {
+            node_by_id[node_id].node_element?.classList.add(node_unlocks_class);
+          });
+
+          // from root path acquire
+          const pathsFromRoot: CanvasNode[][] = getPathsFromRoot(node_data, node_by_id);
+          const prior_path_nodes: CanvasNode[] = [];
+
+          pathsFromRoot.forEach((pathFromRoot) => {
+            pathFromRoot.forEach((node) => {
+                prior_path_nodes.push(node);
+            });
+          });
+
+          console.log(prior_path_nodes);
+          prior_path_nodes.forEach((node) => {
+            if (node.id !== node_data.id) {
+
+            node.node_element?.classList.add(node_prior_class);
+            }
+
+            node.prior_edges.forEach((prior_edge) => {
+              prior_edge.classList.add(node_prior_class);
+            });
+          });
         }
-
-      
       }
     }
+  });
 
-  })
-  
+  //out
+  canvas?.addEventListener("mouseout", (event) => {
+    const target = event.target;
+
+    if (target instanceof HTMLElement) {
+      if (target.hasAttribute(node_id_attribute_tag)) {
+        // get node data from node_id
+        const node_attribute_id: node_id | null = target.getAttribute(node_id_attribute_tag);
+
+        if (node_attribute_id !== null) {
+          const node_data: CanvasNode = node_by_id[node_attribute_id];
+
+          node_data.next_edges.forEach((edge) => {
+            edge.classList.remove(node_line_active_class);
+          });
+
+          //next-node highlighting
+          node_data.next_nodes.forEach((node_id) => {
+            node_by_id[node_id].node_element?.classList.remove(node_unlocks_class);
+          });
+
+          //prior-node dehighlight:
+          const pathsFromRoot: CanvasNode[][] = getPathsFromRoot(node_data, node_by_id);
+          const prior_path_nodes: Set<CanvasNode> = new Set<CanvasNode>();
+
+          pathsFromRoot.forEach((pathFromRoot) => {
+            pathFromRoot.forEach((node) => {
+              prior_path_nodes.add(node);
+            });
+          });
+
+          prior_path_nodes.forEach((node) => {
+            node.node_element?.classList.remove(node_prior_class);
+
+            node.prior_edges.forEach((last_edge) => {
+              last_edge.classList.remove(node_prior_class);
+            });
+          });
+        }
+      }
+    }
+  });
 
   return node_by_id;
 }
 
 const nodeArray = [
-  createCanvasNodeMetadata("Welcome to skillElectronics", worldRootNodeId, ["nodetwo"]),
-  createCanvasNodeMetadata("mext", "nodetwo", []),
+  createCanvasNodeMetadata("Welcome to skillElectronics", worldRootNodeId, ["voltage", "current"]),
+  createCanvasNodeMetadata("Voltage", "voltage", ["resistance"]),
+  createCanvasNodeMetadata("Current", "current", ["resistance"]),
+  createCanvasNodeMetadata("Resistance", "resistance", ["ohmslaw"]),
+  createCanvasNodeMetadata("Ohm's Law", "ohmslaw", []),
 ];
 
 loadNodesOntoCanvas(nodeArray, document.getElementById("skiltree-content-frame"));

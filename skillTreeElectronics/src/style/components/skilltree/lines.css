@@ -7,11 +7,26 @@
   overflow: visible; /* Prevents clipping if coordinates go negative */
 }
 
-.stroked-line,
 .skill-tree-line {
-  stroke: color-mix(in srgb, #0f2802 50%, transparent);
+  stroke: color-mix(in srgb, #0f2802 20%, transparent);
   stroke-width: 0.7rem;
   filter: drop-shadow(0px 0px 5px rgba(119, 119, 119, 0.1));
-  stroke-linecap:round;
+  stroke-linecap: round;
   z-index: 0;
+  transition: stroke 300ms ease-out;
+}
+
+.skill-tree-line.unlock {
+  stroke: color-mix(in srgb, #625b11 50%, transparent);
+
+  filter: drop-shadow(0px 0px 5px rgba(177, 176, 176, 0.2));
+
+  stroke-dasharray: 10 20;
+  stroke-linecap: square;
+}
+
+.skill-tree-line.prior {
+  stroke: color-mix(in srgb, #3f5920 100%, transparent);
+
+  filter: drop-shadow(0px 0px 5px rgba(177, 176, 176, 0.2));
 }
