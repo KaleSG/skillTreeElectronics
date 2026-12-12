@@ -1,11 +1,14 @@
+import { node_title_class, node_line_class, node_class } from "./canvas_node_engine";
 // Global Objects
 const svgNS = "http://www.w3.org/2000/svg";
 const line_canvas_class: string = ".line_canvas";
 
+// Constant Class Names
+
 function drawHexagonOnCanvas(x: number, y: number, canvas: HTMLElement | null): HTMLElement | null {
   if (canvas === null) return null;
   const nodeElement: HTMLDivElement = document.createElement("div");
-  nodeElement.classList.add("node");
+  nodeElement.classList.add(node_class);
   canvas?.appendChild(nodeElement);
   const nodeWidth = nodeElement.clientWidth;
   const nodeHeight = nodeElement.clientHeight;
@@ -33,17 +36,17 @@ export function drawLineOnCanvas(x_start: number, y_start: number, x_end: number
   line.setAttribute("y1", y_start.toString());
   line.setAttribute("x2", x_end.toString());
   line.setAttribute("y2", y_end.toString());
-  line.classList.add("skill-tree-line");
+  line.classList.add(node_line_class);
   lineCanvas.appendChild(line);
 
   return line;
 }
 
-export function drawNodeOnCanvas(x: number, y: number, canvas: HTMLElement | null, title: string = "[default title]") {
+export function drawNodeOnCanvas(x: number, y: number, canvas: HTMLElement | null, title: string = "[default title]"): HTMLElement | null {
   const node: HTMLElement | null = drawHexagonOnCanvas(x, y, canvas);
   const titleSpan: HTMLElement = document.createElement("span");
   titleSpan.innerText = title;
-  titleSpan.classList.add("node_title");
+  titleSpan.classList.add(node_title_class);
   node?.appendChild(titleSpan);
   return node;
 }

@@ -1,12 +1,27 @@
 import { drawNodeOnCanvas, drawLineOnCanvas } from "./draw";
 
+// critical classes
+export const node_title_class: string = "node_title";
+export const node_line_class: string = "skill-tree-line";
+export const node_class: string = "node";
+
+//attribute names
+export const node_id_attribute_tag = "node-id"
+
 type node_id = string;
+
+interface coordinate {
+  x: number;
+  y: number;
+}
 
 interface CanvasNode {
   node_title: string;
   id: node_id;
   next_nodes: node_id[];
   prior_nodes: node_id[]; // This shouldnt be initialized manully, validateNodeArray takes care of this. probably wrap in a constructor later for validation.
+  position?: coordinate | undefined;
+  node_element?: HTMLElement | null;
 }
 
 // String Params
@@ -125,7 +140,6 @@ function validateAndBuildNodesById(canvas_nodes: CanvasNode[], node_by_id: Recor
 
 /** Validate that no loops occur through node array */
 function validateNoLoops(node_by_id: Record<node_id, CanvasNode>) {
-
   const rootNode = node_by_id[worldRootNodeId];
 
   const nextTraversalQueue: CanvasNode[][] = [];
@@ -135,7 +149,7 @@ function validateNoLoops(node_by_id: Record<node_id, CanvasNode>) {
   // Initialize first traversal Queue setup for root node next nodes
   for (const child_node_id of rootNode.next_nodes) {
     const child_node: CanvasNode = node_by_id[child_node_id];
-    nextTraversalQueue.push([rootNode, child_node ]);
+    nextTraversalQueue.push([rootNode, child_node]);
   }
   // Loop through all traversal paths until every path has no more  ext nodes left or results in a loop.
   while (nextTraversalQueue.length !== 0) {
@@ -144,7 +158,6 @@ function validateNoLoops(node_by_id: Record<node_id, CanvasNode>) {
       // idk why this would ever be undefined, conditioning quite literally disallows it.
       let currentNode: CanvasNode | undefined = current_traversal.at(-1);
       if (currentNode !== undefined) {
-
         // Check if loop exists within current traversal
         if (current_traversal.filter((node) => node === currentNode).length > 1) {
           loops_found.push(current_traversal);
@@ -160,10 +173,8 @@ function validateNoLoops(node_by_id: Record<node_id, CanvasNode>) {
   if (loops_found.length !== 0) {
     let errorString = `canvas_node_engine.ts: cannot initialize node canvas; there are currently ${loops_found.length} loops that must be resolved\n`;
 
-    
-
     for (const loop of loops_found) {
-      const loopIds: node_id[] = loop.map(node=>node.id);
+      const loopIds: node_id[] = loop.map((node) => node.id);
 
       errorString = errorString.concat(`{${loopIds}}\n`);
     }
@@ -173,7 +184,7 @@ function validateNoLoops(node_by_id: Record<node_id, CanvasNode>) {
 }
 
 /* Fully validates a node array for display*/
-function validateNodeArray(canvas_nodes: CanvasNode[]): Record<node_id, CanvasNode>  {
+function validateNodeArray(canvas_nodes: CanvasNode[]): Record<node_id, CanvasNode> {
   const node_by_id: Record<node_id, CanvasNode> = {};
 
   // Create node_by_id table
@@ -192,20 +203,61 @@ function createCanvasNodeMetadata(title: string, id: node_id, next_nodes: node_i
   return { node_title: title, id: id, next_nodes: next_nodes, prior_nodes: [] };
 }
 // Load nodes onto canvas from interface
-function loadNodesOntoCanvas(canvas_nodes: CanvasNode[], canvas: HTMLElement | null) {
+function loadNodesOntoCanvas(canvas_nodes: CanvasNode[], canvas: HTMLElement | null): Record<node_id, CanvasNode> {
   if (canvas === null) {
     throw new Error("Passed Canvas Object is Null");
   }
 
-  validateNodeArray(nodeArray);
+  const node_by_id: Record<node_id, CanvasNode> = validateNodeArray(canvas_nodes);
 
+  // Draw Nodes + assigns node-ids
   canvas_nodes.forEach((node) => {
-    drawNodeOnCanvas(100, 100, canvas, node.node_title);
-    drawLineOnCanvas(0, 0, 100, 100, canvas);
+    node.position = { x: 800 * Math.random(), y: 800 * Math.random() };
+    const drawnNode: HTMLElement | null = drawNodeOnCanvas(node.position.x, node.position.y, canvas, node.node_title);
+    drawnNode?.setAttribute(node_id_attribute_tag,node.id);
+    node.node_element = drawnNode;
+    
   });
+
+  //Draw Edges
+  Object.values(node_by_id).forEach((node) => {
+    for (const next_node_id of node.next_nodes) {
+      const next_node = node_by_id[next_node_id];
+      if (node.position !== undefined && next_node.position !== undefined) {
+        drawLineOnCanvas(node.position?.x, node.position?.y, next_node.position?.x, next_node.position?.y, canvas);
+      }
+    }
+  });
+
+  // setup node_hover handler using canvas as event listener
+
+  canvas?.addEventListener('mouseover',(event)=>{
+    const target = event.target;
+
+    if (target instanceof HTMLElement ) {
+      if (target.hasAttribute(node_id_attribute_tag)) {
+        // get node data from node_id
+        const node_attribute_id: node_id | null = target.getAttribute(node_id_attribute_tag);
+
+        if (node_attribute_id !== null) {
+           const node_data: CanvasNode = node_by_id[node_attribute_id];
+
+           console.log(node_data);
+        }
+
+      
+      }
+    }
+
+  })
+  
+
+  return node_by_id;
 }
 
 const nodeArray = [
-  createCanvasNodeMetadata("Welcome to skillElectronics", worldRootNodeId, [])
+  createCanvasNodeMetadata("Welcome to skillElectronics", worldRootNodeId, ["nodetwo"]),
+  createCanvasNodeMetadata("mext", "nodetwo", []),
 ];
+
 loadNodesOntoCanvas(nodeArray, document.getElementById("skiltree-content-frame"));
