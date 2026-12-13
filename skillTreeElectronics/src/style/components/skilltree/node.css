@@ -1,3 +1,8 @@
+:root {
+  --base-text-font: 12px;
+  --charaters-per-line: 10;
+  --node-width: calc(var(--base-text-font)*var(--charaters-per-line));
+}
 .node {
   /* Styling & Effects */
   background-color: color-mix(in srgb, #1c3f07 70%, transparent);
@@ -5,7 +10,7 @@
 
   /* Hexagon */
   position: absolute;
-  width: 10rem;
+  width: var(--node-width);
   aspect-ratio: 1 / cos(30deg);
   clip-path: polygon(50% -50%, 100% 50%, 50% 150%, 0 50%);
 
@@ -36,7 +41,7 @@
 }
 
 .node .node_title {
-  font-size: 0.9em;
+  font-size: var(--base-text-font);
   overflow-wrap: break-word;
   width: 80%;
   text-align: center;

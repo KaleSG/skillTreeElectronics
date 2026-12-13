@@ -25,6 +25,13 @@ function initializeLineCanvas(canvas: HTMLElement | null): SVGSVGElement {
   return lineCanvas;
 }
 
+
+
+// Exports
+export const node_width = 132;
+export const node_height = node_width* (Math.cos(30*Math.PI/180));
+
+
 export function drawLineOnCanvas(x_start: number, y_start: number, x_end: number, y_end: number, canvas: HTMLElement | null) {
   let lineCanvas: SVGSVGElement | null | undefined = canvas?.querySelector(line_canvas_class);
   if (lineCanvas === undefined || lineCanvas === null) {

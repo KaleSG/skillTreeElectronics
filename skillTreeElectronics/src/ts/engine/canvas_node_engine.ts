@@ -1,4 +1,4 @@
-import { drawNodeOnCanvas, drawLineOnCanvas } from "./draw";
+import { drawNodeOnCanvas, drawLineOnCanvas, node_height, node_width } from "./draw";
 
 // critical classes
 export const node_title_class: string = "node_title";
@@ -27,6 +27,7 @@ interface CanvasNode {
   node_element?: HTMLElement | null;
   next_edges: SVGLineElement[];
   prior_edges: SVGLineElement[];
+  layer: number;
 }
 
 // String Params
@@ -143,7 +144,7 @@ function validateAndBuildNodesById(canvas_nodes: CanvasNode[], node_by_id: Recor
   }
 }
 
-/** Validate that no loops occur through node array */
+/** Validate that no loops occur through node array + assigns layer number */
 function validateNoLoops(node_by_id: Record<node_id, CanvasNode>) {
   const rootNode = node_by_id[worldRootNodeId];
 
@@ -156,7 +157,7 @@ function validateNoLoops(node_by_id: Record<node_id, CanvasNode>) {
     const child_node: CanvasNode = node_by_id[child_node_id];
     nextTraversalQueue.push([rootNode, child_node]);
   }
-  // Loop through all traversal paths until every path has no more  ext nodes left or results in a loop.
+  // Loop through all traversal paths until every path has no more next nodes left or results in a loop.
   while (nextTraversalQueue.length !== 0) {
     const current_traversal: CanvasNode[] | undefined = nextTraversalQueue.pop();
     if (current_traversal !== undefined) {
@@ -168,6 +169,10 @@ function validateNoLoops(node_by_id: Record<node_id, CanvasNode>) {
           loops_found.push(current_traversal);
         } else {
           //if no loop exists, continue searching next_nodes
+
+          // assings node to layer based on its maximum path length.
+          currentNode.layer = Math.max(currentNode.layer,current_traversal.length - 1);
+
           for (const child_node_id of currentNode.next_nodes) {
             nextTraversalQueue.push(current_traversal.concat(node_by_id[child_node_id]));
           }
@@ -205,7 +210,15 @@ function validateNodeArray(canvas_nodes: CanvasNode[]): Record<node_id, CanvasNo
 
 // Creates new CanvasNode interface object from title, id, and next_node id's. prior_nodes are generated in validation to ensure linearity.
 function createCanvasNodeMetadata(title: string, id: node_id, next_nodes: node_id[]): CanvasNode {
-  return { node_title: title, id: id, next_nodes: next_nodes, prior_nodes: [], next_edges: [], prior_edges: [] };
+  return {
+    node_title: title,
+    id: id,
+    next_nodes: next_nodes,
+    prior_nodes: [],
+    next_edges: [],
+    prior_edges: [],
+    layer: 0,
+  };
 }
 
 /** creates an array of all node paths from root to the target node given a node_by_id record. */
@@ -250,12 +263,39 @@ function loadNodesOntoCanvas(canvas_nodes: CanvasNode[], canvas: HTMLElement | n
 
   const node_by_id: Record<node_id, CanvasNode> = validateNodeArray(canvas_nodes);
 
+  // Construct nodes by layer
+  const nodes_by_layer: Record<number, CanvasNode[]> = {};
+  Object.values(node_by_id).forEach((node) => {
+    if (Object.hasOwn(nodes_by_layer, node.layer)) {
+      nodes_by_layer[node.layer].push(node);
+    } else {
+      nodes_by_layer[node.layer] = [node];
+    }
+  });
+
+  
+
   // Draw Nodes + assigns node-ids
-  canvas_nodes.forEach((node) => {
-    node.position = { x: 1500 * Math.random(), y: 1500 * Math.random() };
-    const drawnNode: HTMLElement | null = drawNodeOnCanvas(node.position.x, node.position.y, canvas, node.node_title);
-    drawnNode?.setAttribute(node_id_attribute_tag, node.id);
-    node.node_element = drawnNode;
+  Object.values(nodes_by_layer).forEach(( layer_nodes,layer_index) => {
+
+    // Determine coordinate constants
+    const x_start: number = 0;
+    const x_margin: number = node_width;
+    const x_offset:number = x_margin+node_width;
+
+    const y_margin: number = node_height/2;
+    const y_offset: number = node_height + y_margin;
+    const layer_center_distance: number = (node_height+x_margin)*(layer_nodes.length - 1);
+    const y_start = -layer_center_distance/2;
+
+
+
+    layer_nodes.forEach((node,node_index) => {
+      node.position = { x: x_start + x_offset*layer_index, y:  y_start + y_offset*node_index};
+      const drawnNode: HTMLElement | null = drawNodeOnCanvas(node.position.x, node.position.y, canvas, node.node_title);
+      drawnNode?.setAttribute(node_id_attribute_tag, node.id);
+      node.node_element = drawnNode;
+    });
   });
 
   //Draw Edges
@@ -277,7 +317,7 @@ function loadNodesOntoCanvas(canvas_nodes: CanvasNode[], canvas: HTMLElement | n
   });
 
   // setup node_hover handler using canvas as event listener
-
+  
   //over
   canvas?.addEventListener("mouseover", (event) => {
     const target = event.target;
@@ -306,15 +346,14 @@ function loadNodesOntoCanvas(canvas_nodes: CanvasNode[], canvas: HTMLElement | n
 
           pathsFromRoot.forEach((pathFromRoot) => {
             pathFromRoot.forEach((node) => {
-                prior_path_nodes.push(node);
+              prior_path_nodes.push(node);
             });
           });
 
           console.log(prior_path_nodes);
           prior_path_nodes.forEach((node) => {
             if (node.id !== node_data.id) {
-
-            node.node_element?.classList.add(node_prior_class);
+              node.node_element?.classList.add(node_prior_class);
             }
 
             node.prior_edges.forEach((prior_edge) => {
@@ -373,11 +412,44 @@ function loadNodesOntoCanvas(canvas_nodes: CanvasNode[], canvas: HTMLElement | n
 }
 
 const nodeArray = [
-  createCanvasNodeMetadata("Welcome to skillElectronics", worldRootNodeId, ["voltage", "current"]),
-  createCanvasNodeMetadata("Voltage", "voltage", ["resistance"]),
-  createCanvasNodeMetadata("Current", "current", ["resistance"]),
-  createCanvasNodeMetadata("Resistance", "resistance", ["ohmslaw"]),
-  createCanvasNodeMetadata("Ohm's Law", "ohmslaw", []),
+  // Layer 0
+  createCanvasNodeMetadata("Welcome to skillTree\nElectronics", worldRootNodeId, ["charge", "voltage", "current"]),
+
+  // Layer 1
+  createCanvasNodeMetadata("Charge", "charge", ["capacitance", "signalintegrity"]),
+  createCanvasNodeMetadata("Voltage", "voltage", ["resistance", "capacitance", "feedback"]),
+  createCanvasNodeMetadata("Current", "current", ["resistance", "inductance", "impedance"]),
+
+  // Layer 2
+  createCanvasNodeMetadata("Resistance", "resistance", ["ohmslaw", "thermal", "rccircuit", "rlcircuit"]),
+  createCanvasNodeMetadata("Capacitance", "capacitance", ["rccircuit", "lccircuit"]),
+  createCanvasNodeMetadata("Inductance", "inductance", ["rlcircuit", "lccircuit"]),
+
+  // Layer 3
+  createCanvasNodeMetadata("Ohm's Law", "ohmslaw", ["kirchhoff", "voltagedivider"]),
+  createCanvasNodeMetadata("Thermal Calculation", "thermal", []),
+  createCanvasNodeMetadata("RC Circuits", "rccircuit", ["timeconstant"]),
+  createCanvasNodeMetadata("RL Circuits", "rlcircuit", ["timeconstant", "resonance"]),
+  createCanvasNodeMetadata("LC Circuits", "lccircuit", ["resonance"]),
+
+  // Layer 4
+  createCanvasNodeMetadata("Kirchhoff's Laws", "kirchhoff", ["nodalanalysis", "thevenin"]),
+  createCanvasNodeMetadata("Voltage Dividers", "voltagedivider", ["nodalanalysis", "thevenin"]),
+  createCanvasNodeMetadata("Time Constants", "timeconstant", ["filters"]),
+  createCanvasNodeMetadata("Resonance", "resonance", ["filters"]),
+
+  // Layer 5
+  createCanvasNodeMetadata("Nodal Analysis", "nodalanalysis", []),
+  createCanvasNodeMetadata("Thevenin Equivalents", "thevenin", []),
+  createCanvasNodeMetadata("Filters", "filters", ["bodeplot"]),
+
+  // Layer 6
+  createCanvasNodeMetadata("Bode Plots", "bodeplot", ["impedance", "feedback", "signalintegrity"]),
+
+  // Layer 7: priors are one layer-1 node AND the last layer's bodeplot
+  createCanvasNodeMetadata("Impedance", "impedance", []),            // current + bodeplot
+  createCanvasNodeMetadata("Feedback & Stability", "feedback", []),  // voltage + bodeplot
+  createCanvasNodeMetadata("Signal Integrity", "signalintegrity", []), // charge + bodeplot
 ];
 
 loadNodesOntoCanvas(nodeArray, document.getElementById("skiltree-content-frame"));
