@@ -1,21 +1,31 @@
+import { record } from "astro:schema";
 import { drawNodeOnCanvas, drawLineOnCanvas, node_height, node_width } from "./draw";
 
 // critical classes
 export const node_title_class: string = "node_title";
 export const node_line_class: string = "skill-tree-line";
-export const node_line_active_class: string = "unlock";
+export const node_line_unlocks_class: string = "unlock";
 export const node_class: string = "node";
 export const node_unlocks_class: string = "unlocks";
-export const node_prior_class: string = "prior";
+export const prior_class: string = "prior";
 
 //attribute names
 export const node_id_attribute_tag = "node-id";
 
+// id standardization
+const dummynode_id_scheme = "dummynode_%s"; // Where %s is the given dummynode id.
+
 type node_id = string;
 
-interface coordinate {
+interface Coordinate {
   x: number;
   y: number;
+}
+
+interface GraphicalEdge {
+  from: CanvasNode;
+  to: CanvasNode;
+  dom_element: SVGLineElement;
 }
 
 interface CanvasNode {
@@ -23,10 +33,11 @@ interface CanvasNode {
   id: node_id;
   next_nodes: node_id[];
   prior_nodes: node_id[]; // This shouldnt be initialized manully, validateNodeArray takes care of this. probably wrap in a constructor later for validation.
-  position?: coordinate | undefined;
+  position?: Coordinate | undefined;
   node_element?: HTMLElement | null;
-  next_edges: SVGLineElement[];
-  prior_edges: SVGLineElement[];
+  next_edges: GraphicalEdge[];
+  prior_edges: GraphicalEdge[];
+  dummy: boolean;
   layer: number;
 }
 
@@ -171,7 +182,7 @@ function validateNoLoops(node_by_id: Record<node_id, CanvasNode>) {
           //if no loop exists, continue searching next_nodes
 
           // assings node to layer based on its maximum path length.
-          currentNode.layer = Math.max(currentNode.layer,current_traversal.length - 1);
+          currentNode.layer = Math.max(currentNode.layer, current_traversal.length - 1);
 
           for (const child_node_id of currentNode.next_nodes) {
             nextTraversalQueue.push(current_traversal.concat(node_by_id[child_node_id]));
@@ -218,6 +229,7 @@ function createCanvasNodeMetadata(title: string, id: node_id, next_nodes: node_i
     next_edges: [],
     prior_edges: [],
     layer: 0,
+    dummy: false,
   };
 }
 
@@ -263,35 +275,78 @@ function loadNodesOntoCanvas(canvas_nodes: CanvasNode[], canvas: HTMLElement | n
 
   const node_by_id: Record<node_id, CanvasNode> = validateNodeArray(canvas_nodes);
 
-  // Construct nodes by layer
-  const nodes_by_layer: Record<number, CanvasNode[]> = {};
+  // vertices are the visual abstraction of nodes to include dummies for graph representation, not actual data. accessing nodal relationships should exclusively use node_by_id.
+  const vertice_by_layer: Record<number, CanvasNode[]> = {};
+
+  //initialize graphical nodes by layer from reverse indexing node by layer
   Object.values(node_by_id).forEach((node) => {
-    if (Object.hasOwn(nodes_by_layer, node.layer)) {
-      nodes_by_layer[node.layer].push(node);
+    if (Object.hasOwn(vertice_by_layer, node.layer)) {
+      vertice_by_layer[node.layer].push({ ...node });
     } else {
-      nodes_by_layer[node.layer] = [node];
+      vertice_by_layer[node.layer] = [{ ...node }];
     }
   });
 
-  
+  // create id-index from layer-index
+  const vertice_by_id: Record<node_id,CanvasNode> = {};
+
+  Object.values(vertice_by_layer).forEach(vertice_layer=> {
+    vertice_layer.forEach(vertice=> {
+      vertice_by_id[vertice.id] = vertice;
+    })
+  }) 
+
+  // create dummy vertices from vertices with next-edges that cross multiple layers
+  /** 1. select target start node
+   *  2. select target end node
+   *  3. sever conncetion between start and end
+   *  4. insert first and last dummy node and attach to start and end node
+   *  5. iterate through remaining path inbetween first and last dummy node and connect between them
+   */
+  Object.entries(vertice_by_layer).forEach(([layer_index_string,layer_vertices])=> {
+    const layer_index = Number(layer_index_string);
+    layer_vertices.forEach(target_start_vertice=> {
+      const target_end_vertice_ids = target_start_vertice.next_nodes.filter(target_end_vertice_id=> {
+        return vertice_by_id[target_end_vertice_id].layer > layer_index + 1
+      })
+
+      target_end_vertice_ids.forEach(target_end_vertice_id=> {
+        const target_end_vertice: CanvasNode = vertice_by_id[target_end_vertice_id];
+
+        // 1. sever connection between start and end nodes
+          target_start_vertice.next_nodes.splice(target_start_vertice.next_nodes.indexOf(target_end_vertice_id));
+          target_end_vertice.prior_nodes.splice(target_end_vertice.prior_nodes.indexOf(target_start_vertice.id));
+
+        
+
+
+      })
+
+    })
+  })
+
+
+
 
   // Draw Nodes + assigns node-ids
-  Object.values(nodes_by_layer).forEach(( layer_nodes,layer_index) => {
-
+  Object.values(vertice_by_layer).forEach((layer_nodes, layer_index) => {
     // Determine coordinate constants
     const x_start: number = 0;
     const x_margin: number = node_width;
-    const x_offset:number = x_margin+node_width;
+    const x_offset: number = x_margin + node_width;
 
-    const y_margin: number = node_height/2;
+    const y_margin: number = node_height / 2;
     const y_offset: number = node_height + y_margin;
-    const layer_center_distance: number = (node_height+x_margin)*(layer_nodes.length - 1);
-    const y_start = -layer_center_distance/2;
+    const layer_center_distance: number = (node_height + x_margin) * (layer_nodes.length - 1);
+    const y_start = -layer_center_distance / 2;
 
+    // rank layer_nodes by connections # of connections to non-dummy nodes in next layer
 
+    layer_nodes.forEach((node, node_index) => {
+      node.position = { x: x_start + x_offset * layer_index, y: y_start + y_offset * node_index };
 
-    layer_nodes.forEach((node,node_index) => {
-      node.position = { x: x_start + x_offset*layer_index, y:  y_start + y_offset*node_index};
+      //skip drawing dummy nodes
+      if (node.dummy) return;
       const drawnNode: HTMLElement | null = drawNodeOnCanvas(node.position.x, node.position.y, canvas, node.node_title);
       drawnNode?.setAttribute(node_id_attribute_tag, node.id);
       node.node_element = drawnNode;
@@ -299,25 +354,31 @@ function loadNodesOntoCanvas(canvas_nodes: CanvasNode[], canvas: HTMLElement | n
   });
 
   //Draw Edges
-  Object.values(node_by_id).forEach((node) => {
-    for (const next_node_id of node.next_nodes) {
-      const next_node = node_by_id[next_node_id];
-      if (node.position !== undefined && next_node.position !== undefined) {
-        const next_edge = drawLineOnCanvas(
-          node.position?.x,
-          node.position?.y,
-          next_node.position?.x,
-          next_node.position?.y,
-          canvas,
-        );
-        node.next_edges.push(next_edge);
-        next_node.prior_edges.push(next_edge);
+  Object.values(vertice_by_layer).forEach((layer) => {
+    layer.forEach((node) => {
+      for (const next_node_id of node.next_nodes) {
+        const next_node = vertice_by_id[next_node_id];
+
+        if (node.position !== undefined && next_node.position !== undefined) {
+          const next_edge = drawLineOnCanvas(
+            node.position?.x,
+            node.position?.y,
+            next_node.position?.x,
+            next_node.position?.y,
+            canvas,
+          );
+
+          const graphicalEdge: GraphicalEdge = { from: node, to: next_node, dom_element: next_edge };
+
+          node.next_edges.push(graphicalEdge);
+          next_node.prior_edges.push(graphicalEdge);
+        }
       }
-    }
+    });
   });
 
   // setup node_hover handler using canvas as event listener
-  
+
   //over
   canvas?.addEventListener("mouseover", (event) => {
     const target = event.target;
@@ -328,20 +389,26 @@ function loadNodesOntoCanvas(canvas_nodes: CanvasNode[], canvas: HTMLElement | n
         const node_attribute_id: node_id | null = target.getAttribute(node_id_attribute_tag);
 
         if (node_attribute_id !== null) {
-          const node_data: CanvasNode = node_by_id[node_attribute_id];
+          const node_data: CanvasNode = vertice_by_id[node_attribute_id];
 
-          // next-edge highlighting
-          node_data.next_edges.forEach((edge) => {
-            edge.classList.add(node_line_active_class);
-          });
+          //next-node highlighting (rejects dummy nodes) + next-node edge highlighting (includes dummy-nodes)
+          node_data.next_edges.forEach((next_edge) => {
+            let next_node = next_edge.to;
+            next_edge.dom_element.classList.add(node_line_unlocks_class);
 
-          //next-node highlighting
-          node_data.next_nodes.forEach((node_id) => {
-            node_by_id[node_id].node_element?.classList.add(node_unlocks_class);
+            //skips through dummy nodes until end is reached
+            while (next_node.dummy == true) {
+              next_node.next_edges[0].dom_element.classList.add(node_line_unlocks_class);
+
+              const next_node_id = next_node.next_nodes[0];
+              next_node = vertice_by_id[next_node_id];
+            }
+
+            next_node.node_element?.classList.add(node_unlocks_class);
           });
 
           // from root path acquire
-          const pathsFromRoot: CanvasNode[][] = getPathsFromRoot(node_data, node_by_id);
+          const pathsFromRoot: CanvasNode[][] = getPathsFromRoot(node_data, vertice_by_id);
           const prior_path_nodes: CanvasNode[] = [];
 
           pathsFromRoot.forEach((pathFromRoot) => {
@@ -350,14 +417,13 @@ function loadNodesOntoCanvas(canvas_nodes: CanvasNode[], canvas: HTMLElement | n
             });
           });
 
-          console.log(prior_path_nodes);
           prior_path_nodes.forEach((node) => {
-            if (node.id !== node_data.id) {
-              node.node_element?.classList.add(node_prior_class);
+            if (node.id !== node_data.id && !node.dummy) {
+              node.node_element?.classList.add(prior_class);
             }
 
             node.prior_edges.forEach((prior_edge) => {
-              prior_edge.classList.add(node_prior_class);
+              prior_edge.dom_element.classList.add(prior_class);
             });
           });
         }
@@ -375,19 +441,30 @@ function loadNodesOntoCanvas(canvas_nodes: CanvasNode[], canvas: HTMLElement | n
         const node_attribute_id: node_id | null = target.getAttribute(node_id_attribute_tag);
 
         if (node_attribute_id !== null) {
-          const node_data: CanvasNode = node_by_id[node_attribute_id];
+          const node_data: CanvasNode = vertice_by_id[node_attribute_id];
 
           node_data.next_edges.forEach((edge) => {
-            edge.classList.remove(node_line_active_class);
+            edge.dom_element.classList.remove(node_line_unlocks_class);
           });
 
-          //next-node highlighting
-          node_data.next_nodes.forEach((node_id) => {
-            node_by_id[node_id].node_element?.classList.remove(node_unlocks_class);
+          //next-node highlighting (rejects dummy nodes) + next-node edge highlighting (includes dummy-nodes)
+          node_data.next_edges.forEach((next_edge) => {
+            let next_node = next_edge.to;
+            next_edge.dom_element.classList.remove(node_line_unlocks_class);
+
+            //skips through dummy nodes until end is reached
+            while (next_node.dummy == true) {
+              next_node.next_edges[0].dom_element.classList.remove(node_line_unlocks_class);
+
+              const next_node_id = next_node.next_nodes[0];
+              next_node = vertice_by_id[next_node_id];
+            }
+
+            next_node.node_element?.classList.remove(node_unlocks_class);
           });
 
           //prior-node dehighlight:
-          const pathsFromRoot: CanvasNode[][] = getPathsFromRoot(node_data, node_by_id);
+          const pathsFromRoot: CanvasNode[][] = getPathsFromRoot(node_data, vertice_by_id);
           const prior_path_nodes: Set<CanvasNode> = new Set<CanvasNode>();
 
           pathsFromRoot.forEach((pathFromRoot) => {
@@ -397,10 +474,12 @@ function loadNodesOntoCanvas(canvas_nodes: CanvasNode[], canvas: HTMLElement | n
           });
 
           prior_path_nodes.forEach((node) => {
-            node.node_element?.classList.remove(node_prior_class);
+            if (!node.dummy) {
+              node.node_element?.classList.remove(prior_class);
+            }
 
             node.prior_edges.forEach((last_edge) => {
-              last_edge.classList.remove(node_prior_class);
+              last_edge.dom_element.classList.remove(prior_class);
             });
           });
         }
@@ -447,8 +526,8 @@ const nodeArray = [
   createCanvasNodeMetadata("Bode Plots", "bodeplot", ["impedance", "feedback", "signalintegrity"]),
 
   // Layer 7: priors are one layer-1 node AND the last layer's bodeplot
-  createCanvasNodeMetadata("Impedance", "impedance", []),            // current + bodeplot
-  createCanvasNodeMetadata("Feedback & Stability", "feedback", []),  // voltage + bodeplot
+  createCanvasNodeMetadata("Impedance", "impedance", []), // current + bodeplot
+  createCanvasNodeMetadata("Feedback & Stability", "feedback", []), // voltage + bodeplot
   createCanvasNodeMetadata("Signal Integrity", "signalintegrity", []), // charge + bodeplot
 ];
 
