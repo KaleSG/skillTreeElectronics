@@ -1,4 +1,5 @@
 # skillTreeElectronics
+skillTreeElectronics
 Copyright 2026 © Kale Suarez
 
 Welcome to Skill-Tree Electronics! This repository is dedicated to the creation of a novel learning platform to learn anything about electronics from the very basics, to disciplinary-specifics at a professional level.
