@@ -19,7 +19,7 @@ import "@style/global.css";
     position: relative;
     height: 100%;
     width: 100%;
-    overflow: hidden;
+    overflow: visible;
     contain: layout paint style;
 
     touch-action: none; /* stop browser scroll/zoom from stealing touch drags */
@@ -57,6 +57,7 @@ import "@style/global.css";
 
   .world {
     position: absolute;
+    overflow: visible;
     top: 0;
     left: 0;
     will-change: transform;
