@@ -10,18 +10,30 @@ export class Vector2D {
     this.#xi = [...components];
   }
 
-  static angleFromXAxis(v1:Vector2D, v2: Vector2D) {
-    return Math.atan2(this.cross(v1,v2),this.dot(v1,v2));
+  static angleBetween(v1: Vector2D, v2: Vector2D) {
+    return Math.atan2(Vector2D.cross(v1, v2), Vector2D.dot(v1, v2));
   }
 
   // Static methods on Vector2D objects
   static dot(v1: Vector2D, v2: Vector2D): number {
-    return v1.#xi[0]* v2.#xi[0] + v1.#xi[1] * v2.#xi[1];
+    return v1.#xi[0] * v2.#xi[0] + v1.#xi[1] * v2.#xi[1];
   }
 
   // Returns cross product between v1 x v2. Positive if v2 is less than pi rad counterclockwise of v1, negative otherwise.
   static cross(v1: Vector2D, v2: Vector2D): number {
-    return v1.#xi[0]*v2.#xi[1] - v1.#xi[1]*v2.#xi[0];
+    return v1.#xi[0] * v2.#xi[1] - v1.#xi[1] * v2.#xi[0];
+  }
+
+  static add(v1: Vector2D, v2: Vector2D) {
+    return new Vector2D([v1.#xi[0] + v2.#xi[0], v1.#xi[1] + v2.#xi[1]]);
+  }
+
+  static scale(v: Vector2D, scalar: number) {
+    return new Vector2D([v.#xi[0] * scalar, v.#xi[1] * scalar]);
+  }
+
+  static subtract(subtract_from: Vector2D, subtract: Vector2D) {
+    return new Vector2D([subtract_from.#xi[0] - subtract.#xi[0], subtract_from.#xi[1] - subtract.#xi[1]]);
   }
 
   // Instance cloning method
@@ -84,14 +96,48 @@ export class Vector2D {
 export class Matrice2D {
   #aii: [number, number, number, number];
 
-  static createRotationMatrice(angle: number) {
+  static createRotationMatrice(angle: number): Matrice2D {
+    if (!Number.isFinite(angle)) {
+      throw new Error("angle is not finite, cannot create rotation matrice");
+    }
     const sin = Math.sin(angle);
     const cos = Math.cos(angle);
 
+    return new Matrice2D([cos, -sin, sin, cos]);
+  }
+
+  static add(A: Matrice2D, B: Matrice2D): Matrice2D {
+    return new Matrice2D([A.#aii[0] + B.#aii[0], A.#aii[1] + B.#aii[1], A.#aii[2] + B.#aii[2], A.#aii[3] + B.#aii[3]]);
+  }
+
+  static subtract(A: Matrice2D, B: Matrice2D): Matrice2D {
+    return new Matrice2D([A.#aii[0] - B.#aii[0], A.#aii[1] - B.#aii[1], A.#aii[2] - B.#aii[2], A.#aii[3] - B.#aii[3]]);
+  }
+
+  static scale(A: Matrice2D, scalar: number): Matrice2D {
+    return new Matrice2D([A.#aii[0] * scalar, A.#aii[1] * scalar, A.#aii[2] * scalar, A.#aii[3] * scalar]);
+  }
+
+  static multiply(A: Matrice2D, B: Matrice2D): Matrice2D {
+    const a = A.#aii;
+    const b = B.#aii;
+    return new Matrice2D([
+      a[0] * b[0] + a[1] * b[2],
+      a[0] * b[1] + a[1] * b[3],
+      a[2] * b[0] + a[3] * b[2],
+      a[2] * b[1] + a[3] * b[3],
+    ]);
+  }
+
+  getEntry(row: number, col: number) {
+    return this.#aii[2 * (row - 1) + (col - 1)];
+  }
+
+  applyToVector(v: Vector2D): Vector2D {
+    return new Vector2D([this.#aii[0] * v.x + this.#aii[1] * v.y, this.#aii[2] * v.x + this.#aii[3] * v.y]);
   }
 
   constructor(entries: [number, number, number, number]) {
     this.#aii = [...entries];
   }
-  
 }

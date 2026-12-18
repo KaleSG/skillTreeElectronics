@@ -1,4 +1,4 @@
-import type { Vector2D } from "./Vector";
+import { Matrice2D, Vector2D } from "./Vector";
 
 const svgNS = "http://www.w3.org/2000/svg";
 
@@ -72,6 +72,7 @@ export class Line extends CanvasObject {
 
 export class Hexagon extends CanvasObject {
   
+  static unit_vertices: Vector2D[] = getNGonVertices(6);
   _center: Vector2D;
 
 
@@ -79,10 +80,23 @@ export class Hexagon extends CanvasObject {
     super(document.createElementNS(svgNS,'polygon'));
     this._center = center;
 
+    const scaled_vertices: Vector2D[] = Hexagon.unit_vertices.map(vertice=> {
+      return Vector2D.scale(vertice,radius);
+    })
 
+    this._dom_element.setAttribute('points',vertice_list_to_string(scaled_vertices));
 
   }
   
+}
+
+// Polygon Mapping Helpers
+function vertice_list_to_string(vertices: Vector2D[]) {
+  let vertice_string = "";
+  for (const vertice of vertices) {
+    vertice_string += `${vertice.x},${vertice.y} `
+  }
+  return vertice_string;
 }
 
 function getNGonVertices(n_sides: number ): Vector2D[] {
@@ -91,11 +105,16 @@ function getNGonVertices(n_sides: number ): Vector2D[] {
     throw new Error("regular polygon must have n integer sides greater or equal to 3");
   }
 
+  const delta_angle: number = 2*Math.PI/n_sides;
+  const rotation_matrice: Matrice2D = Matrice2D.createRotationMatrice(delta_angle);
+
   const vertices: Vector2D[] = [];
-
-
+  let current_vertice: Vector2D = new Vector2D([1,0]);
+  for (let i_side = 0; i_side<n_sides; i_side++) {
+    vertices.push(current_vertice);
+    current_vertice = rotation_matrice.applyToVector(current_vertice);
+  }
 
   return vertices;
-
 
 }
