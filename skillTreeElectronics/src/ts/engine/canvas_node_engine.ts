@@ -321,96 +321,96 @@ function loadNodesOntoCanvas(canvas_nodes: CanvasNode[], canvas: HTMLElement | n
    * 6. add each created node to corresponding layer on verticy_by_layer
    */
 
-  const dummies_to_add_by_layer: Record<number, CanvasNode[]> = {};
+//   const dummies_to_add_by_layer: Record<number, CanvasNode[]> = {};
 
-  let dummy_id_index_count = 0;
-  Object.entries(vertice_by_layer).forEach(([layer_index_string, layer_vertices]) => {
-    const layer_index = Number(layer_index_string);
-    // 1. select target start node
-    layer_vertices.forEach((target_start_vertice) => {
-      // 2. select target end node
-      const target_end_vertice_ids = target_start_vertice.next_nodes.filter((target_end_vertice_id) => {
-        return vertice_by_id[target_end_vertice_id].layer > layer_index + 1;
-      });
+//   let dummy_id_index_count = 0;
+//   Object.entries(vertice_by_layer).forEach(([layer_index_string, layer_vertices]) => {
+//     const layer_index = Number(layer_index_string);
+//     // 1. select target start node
+//     layer_vertices.forEach((target_start_vertice) => {
+//       // 2. select target end node
+//       const target_end_vertice_ids = target_start_vertice.next_nodes.filter((target_end_vertice_id) => {
+//         return vertice_by_id[target_end_vertice_id].layer > layer_index + 1;
+//       });
 
-      target_end_vertice_ids.forEach((target_end_vertice_id) => {
-        const target_end_vertice: CanvasNode = vertice_by_id[target_end_vertice_id];
+//       target_end_vertice_ids.forEach((target_end_vertice_id) => {
+//         const target_end_vertice: CanvasNode = vertice_by_id[target_end_vertice_id];
 
-        // 3. sever connection between start and end nodes
-        target_start_vertice.next_nodes.splice(target_start_vertice.next_nodes.indexOf(target_end_vertice_id),1); //disconnects target_start from target_end
-        target_end_vertice.prior_nodes.splice(target_end_vertice.prior_nodes.indexOf(target_start_vertice.id),1); // disconnects target_end from target_start
+//         // 3. sever connection between start and end nodes
+//         target_start_vertice.next_nodes.splice(target_start_vertice.next_nodes.indexOf(target_end_vertice_id),1); //disconnects target_start from target_end
+//         target_end_vertice.prior_nodes.splice(target_end_vertice.prior_nodes.indexOf(target_start_vertice.id),1); // disconnects target_end from target_start
 
-        // determine interpolation layers
-        const start_layer: number = target_start_vertice.layer + 1;
-        const end_layer: number = target_end_vertice.layer - 1;
+//         // determine interpolation layers
+//         const start_layer: number = target_start_vertice.layer + 1;
+//         const end_layer: number = target_end_vertice.layer - 1;
 
-        const total_dummies: number = end_layer - start_layer + 1;
+//         const total_dummies: number = end_layer - start_layer + 1;
 
-        // 4. connect start and end dummy nodes
-        const start_dummy_id_index = dummy_id_index_count;
-        const end_dummy_id_index = dummy_id_index_count + total_dummies - 1;
+//         // 4. connect start and end dummy nodes
+//         const start_dummy_id_index = dummy_id_index_count;
+//         const end_dummy_id_index = dummy_id_index_count + total_dummies - 1;
 
-        const start_dummy: CanvasNode = createDummyVertice(
-          start_dummy_id_index,
-          target_start_vertice.id,
-          dummynode_id_scheme.replace("%s", (start_dummy_id_index + 1).toString()),
-          start_layer,
-        );
+//         const start_dummy: CanvasNode = createDummyVertice(
+//           start_dummy_id_index,
+//           target_start_vertice.id,
+//           dummynode_id_scheme.replace("%s", (start_dummy_id_index + 1).toString()),
+//           start_layer,
+//         );
 
-        const end_dummy: CanvasNode = createDummyVertice(
-          end_dummy_id_index,
-          dummynode_id_scheme.replace("%s", (end_dummy_id_index - 1).toString()),
-          target_end_vertice.id,
-          end_layer,
-        );
+//         const end_dummy: CanvasNode = createDummyVertice(
+//           end_dummy_id_index,
+//           dummynode_id_scheme.replace("%s", (end_dummy_id_index - 1).toString()),
+//           target_end_vertice.id,
+//           end_layer,
+//         );
 
-        target_start_vertice.next_nodes.push(start_dummy.id);
-        target_end_vertice.prior_nodes.push(end_dummy.id);
+//         target_start_vertice.next_nodes.push(start_dummy.id);
+//         target_end_vertice.prior_nodes.push(end_dummy.id);
 
-        if (dummies_to_add_by_layer[start_dummy.layer] !== undefined) {
-          dummies_to_add_by_layer[start_dummy.layer].push(start_dummy);
-        } else {
-          dummies_to_add_by_layer[start_dummy.layer] = [start_dummy];
-        }
+//         if (dummies_to_add_by_layer[start_dummy.layer] !== undefined) {
+//           dummies_to_add_by_layer[start_dummy.layer].push(start_dummy);
+//         } else {
+//           dummies_to_add_by_layer[start_dummy.layer] = [start_dummy];
+//         }
 
-        if (dummies_to_add_by_layer[end_dummy.layer] !== undefined) {
-          dummies_to_add_by_layer[end_dummy.layer].push(end_dummy);
-        } else {
-          dummies_to_add_by_layer[end_dummy.layer] = [end_dummy];
-        }
+//         if (dummies_to_add_by_layer[end_dummy.layer] !== undefined) {
+//           dummies_to_add_by_layer[end_dummy.layer].push(end_dummy);
+//         } else {
+//           dummies_to_add_by_layer[end_dummy.layer] = [end_dummy];
+//         }
 
-        for (let dummy_layer = start_layer + 1; dummy_layer < end_layer; dummy_layer++) {
-          const inter_dummy_index = dummy_layer - (start_layer + 1);
-          const inter_dummy_id = start_dummy_id_index + 1 + inter_dummy_index;
+//         for (let dummy_layer = start_layer + 1; dummy_layer < end_layer; dummy_layer++) {
+//           const inter_dummy_index = dummy_layer - (start_layer + 1);
+//           const inter_dummy_id = start_dummy_id_index + 1 + inter_dummy_index;
 
-          const prior_node_id = dummynode_id_scheme.replace("%s", (inter_dummy_id - 1).toString());
-          const next_node_id = dummynode_id_scheme.replace("%s", (inter_dummy_id + 1).toString());
+//           const prior_node_id = dummynode_id_scheme.replace("%s", (inter_dummy_id - 1).toString());
+//           const next_node_id = dummynode_id_scheme.replace("%s", (inter_dummy_id + 1).toString());
 
-          const inter_vertice = createDummyVertice(
-            inter_dummy_id,
-            prior_node_id,
-            next_node_id,
-            start_layer + inter_dummy_index,
-          );
+//           const inter_vertice = createDummyVertice(
+//             inter_dummy_id,
+//             prior_node_id,
+//             next_node_id,
+//             start_layer + inter_dummy_index,
+//           );
 
-          if (dummies_to_add_by_layer[dummy_layer] === undefined) {
-            dummies_to_add_by_layer[dummy_layer] = [inter_vertice];
-          } else {
-            dummies_to_add_by_layer[dummy_layer].push(inter_vertice);
-          }
-        }
+//           if (dummies_to_add_by_layer[dummy_layer] === undefined) {
+//             dummies_to_add_by_layer[dummy_layer] = [inter_vertice];
+//           } else {
+//             dummies_to_add_by_layer[dummy_layer].push(inter_vertice);
+//           }
+//         }
 
-        dummy_id_index_count += total_dummies;
-      });
-    });
-  });
+//         dummy_id_index_count += total_dummies;
+//       });
+//     });
+//   });
 
-  Object.keys(dummies_to_add_by_layer).forEach(vertice_layer=>{
-    dummies_to_add_by_layer[Number(vertice_layer)].forEach(vertice=>{
-vertice_by_id[vertice.id] = vertice;
-      vertice_by_layer[Number(vertice_layer)].push(vertice);
-    })
-  })
+//   Object.keys(dummies_to_add_by_layer).forEach(vertice_layer=>{
+//     dummies_to_add_by_layer[Number(vertice_layer)].forEach(vertice=>{
+// vertice_by_id[vertice.id] = vertice;
+//       vertice_by_layer[Number(vertice_layer)].push(vertice);
+//     })
+//   })
 
   console.log(vertice_by_id);
 
