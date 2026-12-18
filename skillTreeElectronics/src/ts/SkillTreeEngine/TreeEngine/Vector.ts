@@ -1,97 +1,97 @@
-/** Vectors library for tree-engine graphics. don't use this for anything else */
-export class Vector {
-  x: number;
-  y: number;
+// Datatypes
+export class Vector2D {
+  #xi: [number, number];
 
-  constructor(x: number, y: number) {
-    this.x = x;
-    this.y = y;
+  constructor(components: [number, number]) {
+    if (!Number.isFinite(components[0]) || !Number.isFinite(components[1])) {
+      throw new Error("Tried initializing a vector with non-number values");
+    }
+
+    this.#xi = [...components];
   }
 
-  //mutations
-  scale(c: number) {
-    this.x *= c;
-    this.y *= c;
+  static angleFromXAxis(v1:Vector2D, v2: Vector2D) {
+    return Math.atan2(this.cross(v1,v2),this.dot(v1,v2));
   }
 
-  add(v: Vector) {
-    this.x += v.x;
-    this.y += v.y;
+  // Static methods on Vector2D objects
+  static dot(v1: Vector2D, v2: Vector2D): number {
+    return v1.#xi[0]* v2.#xi[0] + v1.#xi[1] * v2.#xi[1];
   }
 
-  subtract(v: Vector) {
-    this.x -= v.x;
-    this.y -= v.y;
+  // Returns cross product between v1 x v2. Positive if v2 is less than pi rad counterclockwise of v1, negative otherwise.
+  static cross(v1: Vector2D, v2: Vector2D): number {
+    return v1.#xi[0]*v2.#xi[1] - v1.#xi[1]*v2.#xi[0];
   }
 
-  // properties
+  // Instance cloning method
+  clone(): Vector2D {
+    return new Vector2D(this.#xi);
+  }
+
+  // Calculated Properties of Vector2D Object
   get normSquared(): number {
-    return this.x ** 2 + this.y ** 2;
+    return this.#xi[0] ** 2 + this.#xi[1] ** 2;
   }
 
   get norm(): number {
-    if (this.x != 0 || this.y != 0) {
-      const scale_factor = Math.max(Math.abs(this.x), Math.abs(this.y));
-      const scaled_x = this.x / scale_factor;
-      const scaled_y = this.y / scale_factor;
-
-      return scale_factor * Math.sqrt(scaled_x ** 2 + scaled_y ** 2);
-    } else {
-      return 0;
-    }
+    const max_xi = Math.max(Math.abs(this.#xi[0]), Math.abs(this.#xi[1]));
+    if (max_xi === 0) return 0;
+    return max_xi * Math.sqrt((this.#xi[0] / max_xi) ** 2 + (this.#xi[1] / max_xi) ** 2);
   }
 
-  get unit(): Vector {
-    if (this.x != 0 || this.y != 0) {
-      const clone = this.clone();
-      const norm = clone.norm;
-      clone.x /= norm;
-      clone.y /= norm;
-      return clone;
-    } else {
-      return new Vector(0, 0);
-    }
+  get unit(): Vector2D {
+    const norm = this.norm;
+    if (norm === 0) return new Vector2D([0, 0]);
+    return new Vector2D([this.#xi[0] / norm, this.#xi[1] / norm]);
   }
 
-  /** Returns a new vector orthogonal and of magnitude 1 to the current vector.
-   * This is the same as a 90 degree CC rotation of the unit vector.
-   */
-  get orthogonalUnit(): Vector {
-    if (this.x != 0 || this.y != 0) {
-      const orthogonalUnit = new Vector(-this.y, this.x);
-      const norm = orthogonalUnit.norm;
-      orthogonalUnit.x /= norm;
-      orthogonalUnit.y /= norm;
-      return orthogonalUnit;
-    } else {
-      return new Vector(0, 0);
-    }
+  get unitPerp(): Vector2D {
+    const unit = this.unit;
+    unit.#xi = [0 - unit.y, unit.x];
+    return unit;
   }
 
-  clone(): Vector {
-    return new Vector(this.x, this.y);
+  get perp(): Vector2D {
+    return new Vector2D([0 - this.y, this.x]);
+  }
+
+  // Parameters of a Vector2D instance
+  get x(): number {
+    return this.#xi[0];
+  }
+
+  get y(): number {
+    return this.#xi[1];
+  }
+
+  // Parameter setters of a Vector2D instance
+  set x(x: number) {
+    if (!Number.isFinite(x)) {
+      throw new Error("Tried setting x to non-number value");
+    }
+    this.#xi[0] = x;
+  }
+
+  set y(y: number) {
+    if (!Number.isFinite(y)) {
+      throw new Error("Tried setting y to non-number value");
+    }
+    this.#xi[1] = y;
   }
 }
 
-// functions on vectors
-export function dot(v1: Vector, v2: Vector) {
-  return v1.x * v2.x + v1.y * v2.y;
-}
+export class Matrice2D {
+  #aii: [number, number, number, number];
 
-/** counterclockwise rotation */
-export class RotationMatrix {
-  r1: Vector;
-  r2: Vector;
-
-  constructor(angle: number) {
+  static createRotationMatrice(angle: number) {
     const sin = Math.sin(angle);
     const cos = Math.cos(angle);
 
-    this.r1 = new Vector(cos, -sin);
-    this.r2 = new Vector(sin, cos);
   }
 
-  rotate(v: Vector): Vector {
-    return new Vector(dot(v, this.r1), dot(v, this.r2));
+  constructor(entries: [number, number, number, number]) {
+    this.#aii = [...entries];
   }
+  
 }

@@ -6,9 +6,7 @@ import "@style/global.css";
 
 <PageBase PageTitle="Skill Tree">
   <div id="viewport">
-    <EmbeddedCanvas id="canvas">
-      <div id="skilltree-content"></div>
-    </EmbeddedCanvas>
+    <EmbeddedCanvas id="embed-canvas" />
   </div>
 </PageBase>
 <style>
@@ -28,4 +26,19 @@ import "@style/global.css";
   }
 </style>
 <script>
+  import { DrawingCanvas } from "@/ts/SkillTreeEngine/TreeEngine/DrawingCanvas";
+
+  import { Line } from "@/ts/SkillTreeEngine/TreeEngine/CanvasObject";
+import { Vector2D } from "@/ts/SkillTreeEngine/TreeEngine/Vector";
+ 
+  const canvas_element = document.getElementById('embed-canvas');
+  if (canvas_element !== null) {
+
+  const canvas = new DrawingCanvas(canvas_element);
+  const line = new Line(new Vector2D([0,0]), new Vector2D([100,100]));
+
+  canvas.addObject(line);
+  }
+
+
 </script>

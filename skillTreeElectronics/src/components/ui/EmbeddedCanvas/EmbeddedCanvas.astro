@@ -1,11 +1,12 @@
 ---
 const { ...rest } = Astro.props;
 import "@style/global.css";
+import "@style/DrawingCanvas/DrawingCanvas.css";
 ---
 
-<div class="canvas" data-canvas {...rest}>
+<div class="canvas" data-canvas >
   <div class="grid" aria-hidden="true"></div>
-  <div class="world">
+  <div class="world" {...rest}>
     <slot />
   </div>
 </div>
@@ -17,6 +18,7 @@ import "@style/global.css";
     --line-thickness: 2px;
 
     position: relative;
+    display: block;
     height: 100%;
     width: 100%;
     overflow: visible;
@@ -58,6 +60,8 @@ import "@style/global.css";
   .world {
     position: absolute;
     overflow: visible;
+    height: 100%;
+    width: 100%;
     top: 0;
     left: 0;
     will-change: transform;

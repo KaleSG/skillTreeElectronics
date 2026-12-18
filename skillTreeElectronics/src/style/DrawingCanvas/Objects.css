@@ -1,0 +1,9 @@
+/* These are default colors. These are made to be overriden */
+line {
+    stroke: #fff;
+    stroke-width: 1pxw;
+}
+
+polygon {
+    fill: #fff;
+}
