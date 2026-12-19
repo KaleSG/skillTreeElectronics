@@ -20,6 +20,14 @@
     --color-fg-base-accented: #cbf5b5; /* LCH: 92.49 34.7 130.4 */
     --color-fg-muted-0-accented: #b1d898;
     --color-fg-muted-1-accented: #97bc7e;
+    
+    /* Node Colors */
+    --node-base-color: #558e33;
+    --node-hover-color: #4c822a;
+    --node-stroke-color: #498623;
+    --node-fg-hover-color: #b1ff82;
+    --node-fg-base: #e8ece5;
+
 
     /* Indicators / Highlight Colors */
     --color-indicator-green: #cbf5b5;

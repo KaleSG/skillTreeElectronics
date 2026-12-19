@@ -13,6 +13,7 @@ import "@style/global.css";
   #viewport {
     width: calc(100vw - 2rem);
     margin-top: 1rem;
+    overflow: hidden;
     height: 85vh;
     border: 2px solid var(--color-fg-muted-1-accented);
     border-radius: 1rem;
@@ -26,23 +27,57 @@ import "@style/global.css";
   }
 </style>
 <script>
-  import { DrawingCanvas } from "@/ts/SkillTreeEngine/TreeEngine/DrawingCanvas";
+ import {TreeRings} from "@ts/SkillTreeEngine/TreeEngine/TreeRings";
+import {TreeNode} from "@ts/SkillTreeEngine/TreeEngine/TreeNode";
+import {DrawingCanvas} from "@ts/SkillTreeEngine/TreeEngine/DrawingCanvas"
 
-  import { Hexagon } from "@/ts/SkillTreeEngine/TreeEngine/CanvasObject";
-import { Vector2D, Matrice2D } from "@/ts/SkillTreeEngine/TreeEngine/Vector";
- 
-  const canvas_element = document.getElementById('embed-canvas');
-  if (canvas_element !== null) {
+import type {SkillTreeNode, NodeId} from "@ts/SkillTreeEngine/SkillTreeEngine";
+import { undefined } from "astro:schema";
+import { fa, tr } from "zod/locales";
 
-  const canvas = new DrawingCanvas(canvas_element);
-  const hexagon = new Hexagon(100,new Vector2D([0,0]));
+const canvas_element = document.getElementById('embed-canvas');
 
-  canvas.addObject(hexagon);
-  }
+if (canvas_element !== null) {
+const canvas = new DrawingCanvas(canvas_element);
 
-  
+const placeholder: SkillTreeNode = {
+  title: "Intro to Mechanics",
+  id: "idek",
+  source: "d",
+  requisite_ids: new Set<Set<NodeId>>,
+  unlock_ids: new Set<NodeId>,
+  root:false
+}
 
-  
+const ring = new TreeRings(canvas);
+
+const node = ring.addNode(new TreeNode(placeholder),0);
+console.log(
+node.position);
+node.radius = 80;
+ring.addNode(new TreeNode(placeholder),1);
+ring.addNode(new TreeNode(placeholder),1);
+
+
+const toggleNode = ring.addNode(new TreeNode(placeholder),1);
+toggleNode.disabled = false
+
+ring.addNode(new TreeNode(placeholder),1);
+
+ring.addNode(new TreeNode(placeholder),1);
+ring.addNode(new TreeNode(placeholder),2);
+
+ring.addNode(new TreeNode(placeholder),2);
+
+
+ring.addNode(new TreeNode(placeholder),2);
+
+
+ring.addNode(new TreeNode(placeholder),2);
+
+
+
+}
 
 
 </script>

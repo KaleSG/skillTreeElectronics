@@ -1,0 +1,64 @@
+/* These are default colors. These are made to be overriden */
+line {
+  stroke: red;
+  stroke-width: 1pxw;
+  z-index: 1;
+}
+
+polygon {
+  fill: white;
+  /* stroke:  color-mix(in srgb,var(--node-stroke-color) 40%, transparent); */
+}
+text {
+  fill: white;
+}
+
+.tree-node-group {
+  --hover-transition-time: 300ms;
+  --hover-end-transition-time: 200ms;
+  --active-tranisition-time: 100ms;
+  --scale-factor: 1.05;
+}
+
+.tree-node-group > polygon {
+  fill: color-mix(in srgb, var(--node-base-color) 20%, transparent);
+  z-index: 0;
+  stroke-width: 1px;
+  stroke: color-mix(in srgb, var(--node-fg-base) 10%, transparent);
+  filter: drop-shadow(2px 2px 8px color-mix(in srgb, var(--node-stroke-color) 10%, transparent));
+
+  transition: all var(--hover-end-transition-time) ease-in;
+}
+
+.tree-node-group > polygon:hover {
+  fill: color-mix(in srgb, var(--node-hover-color) 50%, transparent);
+  transition: all var(--hover-transition-time) ease-in;
+  cursor: pointer;
+
+  scale: var(--scale-factor);
+}
+
+.tree-node-group > polygon:active {
+  fill: color-mix(in srgb, var(--node-hover-color) 50%, transparent);
+  transition: all 50ms;
+  scale: 0.9;
+}
+
+.tree-node-group > polygon:hover + text {
+  scale: var(--scale-factor);
+  fill: var(--node-fg-hover-color);
+  transition: all var(--hover-transition-time) ease-in;
+}
+.tree-node-group > polygon:active + text {
+  scale: 0.9;
+  transition: all var(--active-tranisition-time);
+
+  fill: var(--node-fg-hover-color);
+}
+
+.tree-node-group > text {
+  fill: var(--node-fg-base);
+  font-weight: bold;
+  pointer-events: none;
+  transition: all var(--hover-end-transition-time) ease-out;
+}

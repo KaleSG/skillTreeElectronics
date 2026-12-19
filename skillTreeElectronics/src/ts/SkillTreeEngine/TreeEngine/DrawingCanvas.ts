@@ -17,7 +17,7 @@ export class DrawingCanvas {
     });
 
     // set svg viewbox to scale as desired
-    this._svg_canvas.setAttribute('viewBox', "0 0 100 100")
+    this._svg_canvas.setAttribute('viewBox', "-250 -250 500 500")
 
     container_element.appendChild(this._svg_canvas);
   }
