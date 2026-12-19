@@ -2,6 +2,8 @@
 import PageBase from "@components/pages/PageBase.astro";
 import EmbeddedCanvas from "@components/ui/EmbeddedCanvas/EmbeddedCanvas.astro";
 import "@style/global.css";
+
+import "@ts/SkillTreeEngine/SkillEngine/SkillNode";
 ---
 
 <PageBase PageTitle="Skill Tree">
@@ -32,8 +34,7 @@ import {TreeNode} from "@ts/SkillTreeEngine/TreeEngine/TreeNode";
 import {DrawingCanvas} from "@ts/SkillTreeEngine/TreeEngine/DrawingCanvas"
 
 import type {SkillTreeNode, NodeId} from "@ts/SkillTreeEngine/SkillTreeEngine";
-import { undefined } from "astro:schema";
-import { fa, tr } from "zod/locales";
+
 
 const canvas_element = document.getElementById('embed-canvas');
 
