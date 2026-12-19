@@ -12,6 +12,7 @@ export class TreeNode {
   #node_base: CanvasObject.Hexagon;
   #node_title: CanvasObject.Text;
   #tree_node_group: CanvasObject.Group;
+  
 
   _disabled: boolean = false;
 

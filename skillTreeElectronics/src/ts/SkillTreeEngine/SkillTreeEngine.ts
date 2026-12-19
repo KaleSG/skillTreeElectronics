@@ -15,6 +15,7 @@ export interface SkillTreeNode {
     title: string,
     id: NodeId,
     source: string;
+    description: string;
     layer?: number | undefined;
     requisite_ids: Set<Set<NodeId>>;
     unlock_ids: Set<NodeId>;

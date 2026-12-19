@@ -38,6 +38,14 @@ text {
   scale: var(--scale-factor);
 }
 
+.tree-node-group > polygon:hover {
+  fill: color-mix(in srgb, var(--node-hover-color) 50%, transparent);
+  transition: all var(--hover-transition-time) ease-in;
+  cursor: pointer;
+
+  scale: var(--scale-factor);
+}
+
 .tree-node-group > polygon:active {
   fill: color-mix(in srgb, var(--node-hover-color) 50%, transparent);
   transition: all 50ms;
@@ -49,6 +57,7 @@ text {
   fill: var(--node-fg-hover-color);
   transition: all var(--hover-transition-time) ease-in;
 }
+
 .tree-node-group > polygon:active + text {
   scale: 0.9;
   transition: all var(--active-tranisition-time);
