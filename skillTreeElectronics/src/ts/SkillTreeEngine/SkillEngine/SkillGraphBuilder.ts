@@ -3,19 +3,45 @@
 
 import { styleText } from "node:util";
 import type { NodeId } from "../SkillTreeEngine";
-
-export type { SkillNode, SkillNodeCollection, SkillNodeIndex };
-export { buildValidatedSkillNodeIndexFromCollection };
+import { enforce_root_id } from "../SkillTreeEngine";
 
 type SkillNodeCollection = SkillNode[];
 type SkillNodeIndex = Record<NodeId, SkillNode>;
 
 interface SkillNode {
   id: NodeId;
-  source: string;
   requisite_ids: Set<Set<NodeId>>;
   unlock_ids: Set<NodeId>;
+  layer: number;
   root: boolean;
+}
+
+function createValidatedLayerIndex(collection: SkillNodeCollection) {
+  const nodesByLayer: Record<number, SkillNode> = {};
+
+  const validatedIndex = buildValidatedSkillNodeIndexFromCollection(collection);
+  
+
+  const root = validatedIndex[enforce_root_id];
+  root.layer = 0;
+
+  const remaining_paths = [[root]];
+
+  //loop through all paths and set each node to its highest layer
+  while (remaining_paths.length !== 0) {
+    const currentPath = remaining_paths.pop();
+    const currentNode = currentPath?.at(-1);
+
+    if (currentNode !== undefined) {
+      currentNode.unlock_ids.forEach(unlock_id=> {
+        const unlockNode = validatedIndex[unlock_id];
+        if (unlockNode.layer > currentNode.layer + 1) {
+
+        }
+      })
+    }
+
+  }
 }
 
 function buildValidatedSkillNodeIndexFromCollection(collection: SkillNodeCollection): SkillNodeIndex {
@@ -34,8 +60,7 @@ function buildValidatedSkillNodeIndexFromCollection(collection: SkillNodeCollect
 /** no loop validation must occur after unlocks are built. */
 // TO-DO: fix exonential time problem. come up with better pathfinding solution
 function validatePathsAndNoLoops(node_index: SkillNodeIndex) {
-  const root = node_index["root"];
-
+  const root = node_index[enforce_root_id];
 
   const loopsById: Record<NodeId, NodeId[][]> = {};
 
@@ -53,8 +78,8 @@ function validatePathsAndNoLoops(node_index: SkillNodeIndex) {
           terminalsFound.add(currentNode.id); // <-- influences termination condition
           //end
         } else {
-
-          const unterminatedUnlocks = currentNode.unlock_ids.difference( // <-- causes loop continuation
+          const unterminatedUnlocks = currentNode.unlock_ids.difference(
+            // <-- causes loop continuation
             currentNode.unlock_ids.intersection(terminalsFound),
           );
 
@@ -62,33 +87,36 @@ function validatePathsAndNoLoops(node_index: SkillNodeIndex) {
             terminalsFound.add(currentNode.id);
           }
 
-          unterminatedUnlocks.forEach(unlock_id=> {
+          unterminatedUnlocks.forEach((unlock_id) => {
             const unlock_node = node_index[unlock_id];
-            if (currentPath.includes(unlock_node)) { // has loop => track and ignore for future, wouldve already been fully tracked.
-              
+            if (currentPath.includes(unlock_node)) {
+              // has loop => track and ignore for future, wouldve already been fully tracked.
+
               if (loopsById[unlock_id] == undefined) {
                 loopsById[unlock_id] = [];
               }
-              loopsById[unlock_id].push([...currentPath.map(node=>node.id).slice(currentPath.indexOf(unlock_node)),unlock_id]);
-
-
+              loopsById[unlock_id].push([
+                ...currentPath.map((node) => node.id).slice(currentPath.indexOf(unlock_node)),
+                unlock_id,
+              ]);
             } else {
-              paths_to_explore.push([...currentPath,unlock_node]);
+              paths_to_explore.push([...currentPath, unlock_node]);
             }
-          })
-
+          });
         }
       }
     }
   }
 
   if (Object.entries(loopsById).length !== 0) {
-    throw new Error(`Loops found in network, please correct: ${Object.entries(loopsById).map(([loop_start_node, loop_path])=> {
-      return `${loop_start_node}: ${loop_path}`;
-    })}`)
+    throw new Error(
+      `Loops found in network, please correct: ${Object.entries(loopsById).map(([loop_start_node, loop_path]) => {
+        return `${loop_start_node}: ${loop_path}`;
+      })}`,
+    );
   }
 
-  const disconnectedNodes = Object.keys(node_index).filter(id=>!visitedNodes.has(id));
+  const disconnectedNodes = Object.keys(node_index).filter((id) => !visitedNodes.has(id));
 
   if (disconnectedNodes.length !== 0) {
     throw new Error(`Cannot create node tree, disconnected nodes present: ${disconnectedNodes}`);
@@ -135,7 +163,6 @@ function validateCollectionPhaseOne(collection: SkillNodeCollection) {
 
   collection.forEach((node) => {
     validateId(node);
-    validateSource(node);
     validateRequisiteIds(node);
   });
 
@@ -150,8 +177,8 @@ function validateSingleRoot(collection: SkillNodeCollection) {
   if (indexed_roots.length !== 1) {
     throw new Error("Must be exactly 1 root in collection; requirement is not met.");
   } else {
-    if (indexed_roots[0].id != "root") {
-      throw new Error("Root Node must have id 'root'");
+    if (indexed_roots[0].id != enforce_root_id) {
+      throw new Error(`Root Node must have id '${enforce_root_id}'`);
     }
   }
 }
@@ -200,17 +227,6 @@ function validateId(skillNode: SkillNode) {
                                 2. alphanumeric (or dash on non-start and non-end),
                                 3. No spaces`);
   }
-}
-
-/** Source Requirements:
- * 1. If non-empty, source must exist;
- *  - flag if source is empty, error if source doesn't exist.
- * 2. If source exists, must have the following:
- *  - 2.1. non-empty title
- *  - 2.2. non-empty description
- */
-function validateSource(SkillNode: SkillNode) {
-  console.warn("validate source function not implemented");
 }
 
 function validateRequisiteIds(skillNode: SkillNode) {
