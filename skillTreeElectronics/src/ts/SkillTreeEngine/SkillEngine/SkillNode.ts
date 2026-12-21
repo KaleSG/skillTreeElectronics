@@ -34,54 +34,64 @@ function buildValidatedSkillNodeIndexFromCollection(collection: SkillNodeCollect
 /** no loop validation must occur after unlocks are built. */
 // TO-DO: fix exonential time problem. come up with better pathfinding solution
 function validatePathsAndNoLoops(node_index: SkillNodeIndex) {
-  const root: SkillNode = node_index["root"];
+  const root = node_index["root"];
 
-  const visitedIds: Set<NodeId> = new Set<NodeId>();
-  const remainingTraces: SkillNode[][] = [[root]];
 
-  const foundLoops: SkillNode[][] = [];
+  const loopsById: Record<NodeId, NodeId[][]> = {};
 
-  while (remainingTraces.length !== 0) {
-    const currentTrace: SkillNode[] | undefined = remainingTraces.pop();
-    const latest_node = currentTrace?.at(-1);
+  const paths_to_explore: SkillNode[][] = [[root]];
+  const terminalsFound: Set<NodeId> = new Set<NodeId>();
+  const visitedNodes: Set<NodeId> = new Set<NodeId>();
 
-    if (currentTrace !== undefined && latest_node !== undefined) {
-      visitedIds.add(latest_node.id);
-
-      latest_node.unlock_ids.forEach((unlock_id) => {
-        const next_unlock = node_index[unlock_id];
-
-        if (!currentTrace.includes(next_unlock)) {
-          remainingTraces.push([...currentTrace, next_unlock]);
+  while (paths_to_explore.length !== 0) {
+    const currentPath = paths_to_explore.pop();
+    if (currentPath != undefined) {
+      const currentNode = currentPath.at(-1);
+      if (currentNode !== undefined) {
+        visitedNodes.add(currentNode.id);
+        if (currentNode.unlock_ids.size == 0) {
+          terminalsFound.add(currentNode.id); // <-- influences termination condition
+          //end
         } else {
-          foundLoops.push([...currentTrace, next_unlock]);
+
+          const unterminatedUnlocks = currentNode.unlock_ids.difference( // <-- causes loop continuation
+            currentNode.unlock_ids.intersection(terminalsFound),
+          );
+
+          if (unterminatedUnlocks.size == 0) {
+            terminalsFound.add(currentNode.id);
+          }
+
+          unterminatedUnlocks.forEach(unlock_id=> {
+            const unlock_node = node_index[unlock_id];
+            if (currentPath.includes(unlock_node)) { // has loop => track and ignore for future, wouldve already been fully tracked.
+              
+              if (loopsById[unlock_id] == undefined) {
+                loopsById[unlock_id] = [];
+              }
+              loopsById[unlock_id].push([...currentPath.map(node=>node.id).slice(currentPath.indexOf(unlock_node)),unlock_id]);
+
+
+            } else {
+              paths_to_explore.push([...currentPath,unlock_node]);
+            }
+          })
+
         }
-      });
+      }
     }
   }
 
-  if (foundLoops.length !== 0) {
-    console.warn(
-      styleText(
-        "yellow",
-        `Cannot initialize collection as Skilltree, loops found in the follow pathways from root:\n ${foundLoops.map((t) => "  " + t.map((n) => n.id).join(" -> ")).join("\n")}`,
-      ),
-    );
-
-    throw new Error("Loops in passed index. Cannot initialize skill tree.");
+  if (Object.entries(loopsById).length !== 0) {
+    throw new Error(`Loops found in network, please correct: ${Object.entries(loopsById).map(([loop_start_node, loop_path])=> {
+      return `${loop_start_node}: ${loop_path}`;
+    })}`)
   }
 
-  // check if all nodes in node_index were visited at least once4
-  const missed_ids = Object.keys(node_index).filter((id) => {
-    return !visitedIds.has(id);
-  });
+  const disconnectedNodes = Object.keys(node_index).filter(id=>!visitedNodes.has(id));
 
-  if (missed_ids.length !== 0) {
-    console.warn(
-      styleText("yellow", `Cannot Initialize Collection as SkillTree, Some ids have no viable path:\n${missed_ids}`),
-    );
-
-    throw new Error("Path does not exist for all nodes in collection.");
+  if (disconnectedNodes.length !== 0) {
+    throw new Error(`Cannot create node tree, disconnected nodes present: ${disconnectedNodes}`);
   }
 }
 
