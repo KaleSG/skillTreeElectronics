@@ -6,3 +6,11 @@ interface SkillMetaData {
   unlock_ids: Set<NodeId>;
   root: boolean;
 }
+
+interface SkillSourceMetaData {
+  title: string,
+  id: NodeId,
+  description: string,
+  date_authored: string
+  
+}

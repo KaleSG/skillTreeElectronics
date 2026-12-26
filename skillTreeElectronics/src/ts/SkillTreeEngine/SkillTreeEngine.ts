@@ -11,7 +11,6 @@ export type NodeId = string;
 export type NodeIndex = Record<NodeId,SkillTreeNode>
 
 // Enforce id names
-export const enforce_root_id = "root";
 
 
 export interface SkillTreeNode {

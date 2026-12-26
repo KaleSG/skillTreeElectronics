@@ -3,10 +3,13 @@
 
 import { styleText } from "node:util";
 import type { NodeId } from "../SkillTreeEngine";
-import { enforce_root_id } from "../SkillTreeEngine";
+
+//Constants
+const enforce_root_id = "root";
 
 type SkillNodeCollection = SkillNode[];
 type SkillNodeIndex = Record<NodeId, SkillNode>;
+type SkillNodeLayerIndex = Record<number,SkillNode[]>
 
 interface SkillNode {
   id: NodeId;
@@ -16,32 +19,46 @@ interface SkillNode {
   root: boolean;
 }
 
-function createValidatedLayerIndex(collection: SkillNodeCollection) {
-  const nodesByLayer: Record<number, SkillNode> = {};
+function createValidatedLayerIndex(collection: SkillNodeCollection): SkillNodeLayerIndex {
+  const nodesByLayer: Record<number, SkillNode[]> = {};
 
   const validatedIndex = buildValidatedSkillNodeIndexFromCollection(collection);
   
 
   const root = validatedIndex[enforce_root_id];
-  root.layer = 0;
+  Object.values(validatedIndex).forEach(node=>node.layer=0); // set all layers to 0 as default
 
-  const remaining_paths = [[root]];
+  const remaining_nodes = [root];
 
   //loop through all paths and set each node to its highest layer
-  while (remaining_paths.length !== 0) {
-    const currentPath = remaining_paths.pop();
-    const currentNode = currentPath?.at(-1);
+  while (remaining_nodes.length !== 0) {
+    
+    const next_check_nodes = [];
 
-    if (currentNode !== undefined) {
-      currentNode.unlock_ids.forEach(unlock_id=> {
-        const unlockNode = validatedIndex[unlock_id];
-        if (unlockNode.layer > currentNode.layer + 1) {
-
-        }
-      })
+    while (remaining_nodes.length !== 0) {
+      const currentNode = remaining_nodes.pop();
+      if (currentNode !== undefined) {
+        currentNode.unlock_ids.forEach(unlock_id=>{
+          const unlockNode = validatedIndex[unlock_id];
+          if (unlockNode.layer < currentNode.layer + 1) {
+            unlockNode.layer = currentNode.layer + 1;
+            
+          }
+        })
+      }
     }
-
   }
+
+  Object.values(validatedIndex).forEach(node=> {
+
+    if ( nodesByLayer[node.layer] == undefined) {
+      nodesByLayer[node.layer] = [];
+    }
+    nodesByLayer[node.layer].push(node)
+
+  })
+
+  return nodesByLayer;
 }
 
 function buildValidatedSkillNodeIndexFromCollection(collection: SkillNodeCollection): SkillNodeIndex {
