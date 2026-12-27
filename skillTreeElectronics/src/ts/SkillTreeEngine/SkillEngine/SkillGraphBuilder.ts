@@ -1,6 +1,30 @@
 /** Takes raw skill-nodes to build DAG tree  */
 /** (this is supposed to run on the server during compile) */
 
+/** Purpose Statement:
+ * The Skill Graph Builder takes a complete collection of SkillNodes with the following predefined:
+ * * id: must be unique for all nodes in the collection
+ * * requisite_ids: A list of arrays containing SkillNodes, where each array is an equally valid 
+ *                  satisfying requirement. At least one node in each array must be satisfied for
+ *                  a node to be considered reachable
+ *                      
+ * * root: boolean representing whether the node is supposed to be the world root. Must
+ *         be exactly 1 root in the collection
+ * 
+ * createValidatedIndex creates two objects: 
+ *  1. A validated record of arrays of nodes indexed by an associated layer number where each array
+ *     represents the nodes in that layer: SkillNodeLayerIndex
+ *      - layer numbers are assigned based on the maximum directed-edge path that can
+ *        be taken from the root to that node.
+ *      - requisite-unlocks (or more commonly known as parent-child or last-next) relationships 
+ *        are built from the defined requisited/parents
+ * 
+ *  2. A validated record of all nodes in the collection indexed by their ids>: SkillNodeIndex
+ * 
+ *  - createValidatedIndex's main purpose is to build a Directed Acyclic Graph from
+ *    manually defined nodes that exclusively define the nodes that it directly requires
+ */
+
 import { styleText } from "node:util";
 import type { NodeId } from "../SkillTreeEngine";
 

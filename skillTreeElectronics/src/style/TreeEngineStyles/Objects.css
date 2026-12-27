@@ -18,6 +18,8 @@ text {
   --hover-end-transition-time: 200ms;
   --active-tranisition-time: 100ms;
   --scale-factor: 1.05;
+  opacity: 100%;
+  transition: opacity var(--hover-transition-time) ease-in;
 }
 
 .tree-node-group > polygon {
@@ -70,4 +72,13 @@ text {
   font-weight: bold;
   pointer-events: none;
   transition: all var(--hover-end-transition-time) ease-out;
+}
+
+.tree-node-group.disabled {
+  visibility: hidden;
+  opacity: 0%;
+}
+
+.tree-node-group.requisite > polygon {
+  fill: color-mix(in srgb, var(--node-hover-color) 50%, transparent);
 }

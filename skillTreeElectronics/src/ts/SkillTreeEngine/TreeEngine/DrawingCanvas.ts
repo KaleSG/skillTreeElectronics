@@ -1,6 +1,8 @@
 import * as CanvasObject from "./CanvasObject";
 const svgNS = "http://www.w3.org/2000/svg";
 
+
+
 /** An engine-like class that turns any non-zero dimension element into a drawable svg canvas */
 export class DrawingCanvas {
   _canvas_objects: Set<CanvasObject.CanvasObject> = new Set<CanvasObject.CanvasObject>;
@@ -25,6 +27,11 @@ export class DrawingCanvas {
   addObject(object: CanvasObject.CanvasObject) {
     this._canvas_objects.add(object);
     this._svg_canvas.appendChild(object.domElement);
+  }
+
+  get domElement(): SVGSVGElement {
+    return this._svg_canvas
+    
   }
 
   /* Destroys all elements within the drawing class and clears objects from memory */

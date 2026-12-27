@@ -12,13 +12,15 @@ export type NodeIndex = Record<NodeId,SkillTreeNode>
 
 // Enforce id names
 
+export const SkillTreeNodeIndex: NodeIndex = {};
 
 export interface SkillTreeNode {
     title: string,
     id: NodeId,
     source: string;
     description: string;
-    layer?: number | undefined;
+    layer: number
+    tags?: string[]
     requisite_ids: Set<Set<NodeId>>;
     unlock_ids: Set<NodeId>;
     root: boolean

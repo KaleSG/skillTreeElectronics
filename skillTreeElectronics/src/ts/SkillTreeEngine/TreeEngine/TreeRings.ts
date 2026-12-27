@@ -1,50 +1,149 @@
 import { DrawingCanvas } from "./DrawingCanvas";
 import { Matrice2D, Vector2D } from "./Vector";
 import { TreeNode } from "./TreeNode";
+import { type NodeId, type NodeIndex, type SkillTreeNode } from "../SkillTreeEngine";
 
-export const hidden_node_class = "hidden"; // used to interface hidden nodes
+// for node event handling
+export const node_id_attribute_name = "node_id";
+export const requisite_node_class = "requisite_node";
 
 /** Takes an ordered array of Hexagon objects to form the ring of the skilltree.
  * This doesn't handle any nodal connection logic, it just takes layers and creates rings of TreeNode objects
  */
 export class TreeRings {
   layers: Record<number, TreeNode[]> = {};
+  skilltreenode_index: NodeIndex;
+  treenode_index: Record<NodeId, TreeNode>;
   canvas: DrawingCanvas;
   world_center: Vector2D = new Vector2D([0, 0]);
-  direction: Vector2D = new Vector2D([1,0]);
+  direction: Vector2D = new Vector2D([1, 0]);
+  #targetNode: TreeNode | undefined;
 
-
-  constructor(canvas: DrawingCanvas) {
+  constructor(canvas: DrawingCanvas, skilltreenode_index: NodeIndex = {}) {
     this.canvas = canvas;
+    this.skilltreenode_index = skilltreenode_index;
+
+    this.treenode_index = {};
+    Object.values(skilltreenode_index).forEach((node) => {
+      const addedTreeNode = new TreeNode(node, node_id_attribute_name, 100);
+      this.#addNode(addedTreeNode, node.layer);
+      this.treenode_index[node.id] = addedTreeNode;
+    });
+
+    canvas.domElement.addEventListener("mouseout", (mouseEvent) => {
+      const target_element = mouseEvent.target;
+      if (target_element instanceof SVGPolygonElement) {
+        if (node_id_attribute_name in target_element.dataset) {
+          // basically anything with this is guaranteed to be a node
+          this.clearTargetNode();
+          this.update();
+        }
+      }
+    });
+
+    canvas.domElement.addEventListener("mouseover", (mouseEvent) => {
+      const target_element = mouseEvent.target;
+      if (target_element instanceof SVGPolygonElement) {
+        if (node_id_attribute_name in target_element.dataset) {
+          // basically anything with this is guaranteed to be a node
+          const id = target_element.getAttribute(`data-${node_id_attribute_name}`);
+
+          if (id !== null) {
+            const targetNode = this.treenode_index[id];
+            if (targetNode !== undefined) {
+              //nodes that exist within the collection
+              this.setTargetNode(targetNode);
+            }
+          }
+        }
+      }
+    });
+    this.update();
   }
 
-  addNode(node: TreeNode, layer: number) {
+  get hasTarget() {
+    return !(this.#targetNode == undefined);
+  }
+  #addNode(node: TreeNode, layer: number) {
     // check root validity
     if (this.layers[layer] !== undefined) {
       this.layers[layer].push(node);
     } else {
       this.layers[layer] = [node];
     }
+
     this.canvas.addObject(node.canvasObject);
-    this.update();
     return node;
-    
+  }
+
+  setTargetNode(node: TreeNode) {
+    this.#targetNode = node;
+    this.update();
+  }
+
+  clearTargetNode(): void {
+    this.#targetNode = undefined;
+    this.update();
   }
 
   update() {
+    // TO-DO: Handle Node Targetting
+
+    if (this.hasTarget && this.#targetNode !== undefined) {
+      const target_requisite_ids: Set<NodeId> = new Set<NodeId>();
+      const target_node: TreeNode = this.#targetNode;
+
+      const remaining_requisites: SkillTreeNode[] = [target_node.skillTreeNode];
+
+      target_requisite_ids.add(target_node.skillTreeNode.id);
+
+      while (remaining_requisites.length !== 0) {
+        const currentNode: SkillTreeNode | undefined = remaining_requisites.pop();
+        if (currentNode !== undefined) {
+          currentNode.requisite_ids.values().forEach((requisite_options) => {
+            requisite_options.forEach((id) => {
+              const requisite_skilltreenode: SkillTreeNode = this.skilltreenode_index[id];
+              target_requisite_ids.add(id);
+              remaining_requisites.push(requisite_skilltreenode);
+            });
+          });
+        }
+      }
+
+      Object.values(this.layers).forEach((layer_nodes) => {
+        layer_nodes.forEach((node) => {
+          const isRequisite = target_requisite_ids.has(node.skillTreeNode.id);
+          node.disabled = !isRequisite;
+          if (isRequisite) {
+            node.canvasObject.domElement.classList.remove("disabled");
+            node.canvasObject.domElement.classList.add("requisite");
+          } else {
+            node.canvasObject.domElement.classList.add("disabled");
+            node.canvasObject.domElement.classList.remove("requisite");
+          }
+        });
+      });
+    } else {
+      Object.values(this.treenode_index).forEach((treeNode) => {
+        treeNode.disabled = false;
+                    treeNode.canvasObject.domElement.classList.remove("disabled");
+                    treeNode.canvasObject.domElement.classList.remove("requisite");
+      });
+    }
+
     const visibleNodesByLayer: Record<number, TreeNode[]> = {};
     Object.entries(this.layers).forEach(([layer, layer_nodes]) => {
-      visibleNodesByLayer[Number(layer)] = layer_nodes.filter((node) => {4
-        return (!node.disabled);
+      visibleNodesByLayer[Number(layer)] = layer_nodes.filter((node) => {
+        return !node.disabled;
       });
     });
 
     let layer_radius = 0;
 
-    Object.entries(visibleNodesByLayer).forEach(([layer,layer_nodes]) => {
+    Object.entries(visibleNodesByLayer).forEach(([layer, layer_nodes]) => {
       if (Number(layer) == 0) {
         if (layer_nodes.length !== 0) {
-          layer_radius += layer_nodes[0].radius/2;
+          layer_radius += layer_nodes[0].radius / 2;
         }
         return;
       }
@@ -59,16 +158,15 @@ export class TreeRings {
         // angle between each node
         const angle_between_nodes = 2 * Math.asin(distance_from_centers / 2 / layer_radius);
         const rotateNodeMatrice = Matrice2D.createRotationMatrice(angle_between_nodes);
-        
 
         // total angle taken up by node centers
         const total_angle = angle_between_nodes * (layer_nodes.length - 1);
-        
+
         // shift angle for orienting nodes rightward
         const angle_translate = -total_angle / 2;
         const angleTranslateMatrice = Matrice2D.createRotationMatrice(angle_translate);
 
-        let last_vertice_position = Vector2D.scale(this.direction.unit,layer_radius)
+        let last_vertice_position = Vector2D.scale(this.direction.unit, layer_radius);
 
         layer_nodes.forEach((node) => {
           const translated = angleTranslateMatrice.applyToVector(last_vertice_position);
@@ -77,8 +175,6 @@ export class TreeRings {
           const rotated = rotateNodeMatrice.applyToVector(last_vertice_position);
 
           last_vertice_position = rotated;
-
-          
         });
       }
     });

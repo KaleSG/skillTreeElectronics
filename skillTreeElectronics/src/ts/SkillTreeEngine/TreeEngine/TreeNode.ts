@@ -2,6 +2,7 @@
 import type { SkillTreeNode, NodeIndex, NodeId } from "../SkillTreeEngine";
 import * as CanvasObject from "./CanvasObject";
 import { Vector2D } from "./Vector";
+import {} from "./TreeRings";
 const svgNS = "http://www.w3.org/2000/svg";
 
 // Class / Attribute Constants
@@ -12,14 +13,13 @@ export class TreeNode {
   #node_base: CanvasObject.Hexagon;
   #node_title: CanvasObject.Text;
   #tree_node_group: CanvasObject.Group;
-  
 
-  _disabled: boolean = false;
+  #disabled: boolean = false;
 
-  constructor(skillTreeNode: SkillTreeNode, radius: number = 50) {
+  constructor(skillTreeNode: SkillTreeNode, node_id_attribute_name: string, radius: number = 50) {
     this.#skill_tree_node = skillTreeNode;
 
-    const visual_node: CanvasObject.Hexagon = new CanvasObject.Hexagon(new Vector2D([0, 0]), radius);(node_group_class);
+    const visual_node: CanvasObject.Hexagon = new CanvasObject.Hexagon(new Vector2D([0, 0]), radius);
 
     // calculate font size to fit within hexagon
     const n_char = skillTreeNode.title.length;
@@ -33,8 +33,10 @@ export class TreeNode {
 
     const group: CanvasObject.Group = new CanvasObject.Group([visual_node, node_title_element]);
 
+    group.domElement.classList.add(node_group_class);
 
-    group.domElement.classList.add(node_group_class)
+    visual_node.domElement.dataset[node_id_attribute_name] = skillTreeNode.id;
+   
 
     this.#tree_node_group = group;
     this.#node_base = visual_node;
@@ -57,6 +59,10 @@ export class TreeNode {
     return this.#tree_node_group;
   }
 
+  get skillTreeNode(): SkillTreeNode {
+    return this.#skill_tree_node;
+  }
+
   get radius() {
     return this.#node_base._radius;
   }
@@ -64,24 +70,23 @@ export class TreeNode {
   set radius(radius: number) {
     this.#node_base._radius = radius;
     this.update();
-   
   }
 
   get disabled() {
-    return this._disabled;
+    return this.#disabled;
   }
 
   set disabled(is_hidden: boolean) {
-    this._disabled = is_hidden;
-    this.update();
+    if (this.#disabled !== is_hidden) {
+      this.#disabled = is_hidden;
+      this.update();
+    }
+    
   }
 
   update() {
     //disable update
-    if (this.disabled) {
-      this.canvasObject.domElement.style.visibility = "hidden";
-    }
-
+   
     const n_char = this.#skill_tree_node.title.length;
     const font_size = (3 * this.#node_base._radius) / n_char;
     this.#node_title.fontSize = font_size;

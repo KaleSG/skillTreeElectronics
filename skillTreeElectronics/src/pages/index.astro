@@ -2,7 +2,6 @@
 import PageBase from "@components/pages/PageBase.astro";
 import EmbeddedCanvas from "@components/ui/EmbeddedCanvas/EmbeddedCanvas.astro";
 import "@style/global.css";
-
 ---
 
 <PageBase PageTitle="Skill Tree">
@@ -28,57 +27,47 @@ import "@style/global.css";
   }
 </style>
 <script>
- import {TreeRings} from "@ts/SkillTreeEngine/TreeEngine/TreeRings";
-import {TreeNode} from "@ts/SkillTreeEngine/TreeEngine/TreeNode";
-import {DrawingCanvas} from "@ts/SkillTreeEngine/TreeEngine/DrawingCanvas"
+  import { TreeRings } from "@ts/SkillTreeEngine/TreeEngine/TreeRings";
+  import { DrawingCanvas } from "@ts/SkillTreeEngine/TreeEngine/DrawingCanvas";
 
-import type {SkillTreeNode, NodeId} from "@ts/SkillTreeEngine/SkillTreeEngine";
+  import type { SkillTreeNode, NodeId, SkillTreeNodeIndex, NodeIndex } from "@ts/SkillTreeEngine/SkillTreeEngine";
 
+  const canvas_element = document.getElementById("embed-canvas");
 
-const canvas_element = document.getElementById('embed-canvas');
+  if (canvas_element !== null) {
+    const canvas = new DrawingCanvas(canvas_element);
 
-if (canvas_element !== null) {
-const canvas = new DrawingCanvas(canvas_element);
+    function makeNode(id: NodeId, prerequisite: NodeId[][], layer: number, root: boolean = false) {
+      const requisite_sets = new Set<Set<NodeId>>();
+      prerequisite.forEach((node_array) => {
+        const requisite_set = new Set<NodeId>();
 
-const placeholder: SkillTreeNode = {
-  title: "Intro to Mechanics",
-  description: "some description",
-  id: "idek",
-  source: "d",
-  requisite_ids: new Set<Set<NodeId>>,
-  unlock_ids: new Set<NodeId>,
-  root:false
-}
+        node_array.forEach((node_id) => {
+          requisite_set.add(node_id);
+        });
+        requisite_sets.add(requisite_set);
+      });
 
-const ring = new TreeRings(canvas);
+      const node: SkillTreeNode = {
+        title: id,
+        id: id,
+        source: "root_source",
+        description: "test_description",
+        layer: layer,
+        requisite_ids: requisite_sets,
+        unlock_ids: new Set<NodeId>(),
+        root: root,
+      };
 
-const node = ring.addNode(new TreeNode(placeholder),0);
-console.log(
-node.position);
-node.radius = 80;
-ring.addNode(new TreeNode(placeholder),1);
-ring.addNode(new TreeNode(placeholder),1);
+      return node;
+    }
 
+    const root = makeNode("root", [],0,true);
 
-const toggleNode = ring.addNode(new TreeNode(placeholder),1);
-toggleNode.disabled = false
-
-ring.addNode(new TreeNode(placeholder),1);
-
-ring.addNode(new TreeNode(placeholder),1);
-ring.addNode(new TreeNode(placeholder),2);
-
-ring.addNode(new TreeNode(placeholder),2);
-
-
-ring.addNode(new TreeNode(placeholder),2);
-
-
-ring.addNode(new TreeNode(placeholder),2);
-
-
-
-}
-
-
+    const skillTreeNodeIndex: NodeIndex = { root: root,
+      test1: makeNode("test1",[["root"]],1)
+     };
+     
+    const ring = new TreeRings(canvas, skillTreeNodeIndex);
+  }
 </script>
