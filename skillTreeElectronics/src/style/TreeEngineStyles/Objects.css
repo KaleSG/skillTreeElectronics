@@ -2,7 +2,28 @@
 line {
   stroke: red;
   stroke-width: 1pxw;
-  z-index: 1;
+  z-index: 0;
+}
+
+.node-line {
+  --hover-transition-time: 300ms;
+  stroke: color-mix(in srgb, var(--node-stroke-color) 40%, white);
+  stroke-width: 3px;
+  pointer-events: none;
+  opacity: 20%;
+  transition: all var(--hover-transition-time);
+}
+
+.node-line.requisite {
+  stroke-width: 6px;
+  stroke: var(--node-hover-color);
+  filter: drop-shadow(3px 5px 12px rgb(21, 91, 10));
+  stroke-dasharray: 40 20;
+  opacity: 50%;
+}
+
+.node-line.disabled {
+  opacity: 0;
 }
 
 polygon {
@@ -23,8 +44,8 @@ text {
 }
 
 .tree-node-group > polygon {
-  fill: color-mix(in srgb, var(--node-base-color) 20%, transparent);
-  z-index: 0;
+  fill: color-mix(in srgb, var(--node-base-color) 30%, transparent);
+  z-index: 2;
   stroke-width: 1px;
   stroke: color-mix(in srgb, var(--node-fg-base) 10%, transparent);
   filter: drop-shadow(2px 2px 8px color-mix(in srgb, var(--node-stroke-color) 10%, transparent));
@@ -79,7 +100,12 @@ text {
   pointer-events: none;
 }
 
+.tree-node-group.requisite {
+  opacity: 100%
+}
 .tree-node-group.requisite > polygon {
-  fill: color-mix(in srgb, var(--node-hover-color) 50%, transparent);
+  fill: var(--node-hover-color);
+  filter: drop-shadow(3px 5px 12px rgb(21, 91, 10));
+  opacity: 70%
 
 }

@@ -1,7 +1,7 @@
 import { DrawingCanvas } from "./DrawingCanvas";
 import { Matrice2D, Vector2D } from "./Vector";
-import { TreeNode } from "./TreeNode";
-import { type NodeId, type NodeIndex, type SkillTreeNode } from "../SkillTreeEngine";
+import { TreeEdge, TreeNode } from "./TreeNode";
+import { SkillTreeNodeIndex, type NodeId, type NodeIndex, type SkillTreeNode } from "../SkillTreeEngine";
 
 // for node event handling
 export const node_id_attribute_name = "node_id";
@@ -21,6 +21,12 @@ export class TreeRings {
   #targetNode: TreeNode | undefined;
 
   constructor(canvas: DrawingCanvas, skilltreenode_index: NodeIndex = {}) {
+
+    // mobile change direction to upwards or if height is taller than width
+    if (window.innerHeight > window.innerWidth) {
+      this.direction = new Vector2D([0,1]);
+    }
+
     this.canvas = canvas;
     const container = canvas.containerDom;
     this.skilltreenode_index = skilltreenode_index;
@@ -32,9 +38,26 @@ export class TreeRings {
         radius = 150;
       }
       const addedTreeNode = new TreeNode(node, node_id_attribute_name, radius);
-      this.#addNode(addedTreeNode, node.layer);
       this.treenode_index[node.id] = addedTreeNode;
     });
+
+    //initialize_edges
+    Object.values(this.treenode_index).forEach(node=> {
+      node.skillTreeNode.requisite_ids.forEach(requisite_set=>requisite_set.forEach(req_node_id=> {
+        const requisite_node: TreeNode | undefined = this.treenode_index[req_node_id];
+        if (requisite_node !== undefined) {
+          const edge = new TreeEdge(requisite_node, node);
+          node.requisite_edges[req_node_id] = edge;
+          requisite_node.unlock_edges[node.skillTreeNode.id] = edge;
+          canvas.addObject(edge.canvasLine);
+        }
+      }))
+    })
+
+    Object.values(this.treenode_index).forEach(node=>{
+
+      this.#addNode(node, node.skillTreeNode.layer);
+    })
 
     // event handling
     container.addEventListener("pointerout", (mouseEvent) => {
@@ -154,17 +177,20 @@ export class TreeRings {
           const isRequisite = target_requisite_ids.has(node.skillTreeNode.id);
           node.disabled = !isRequisite;
           if (isRequisite) {
+            node.requisite = true;
             node.canvasObject.domElement.classList.remove("disabled");
             node.canvasObject.domElement.classList.add("requisite");
           } else {
             node.canvasObject.domElement.classList.add("disabled");
             node.canvasObject.domElement.classList.remove("requisite");
+            node.update()
           }
         });
       });
     } else {
       Object.values(this.treenode_index).forEach((treeNode) => {
         treeNode.disabled = false;
+        treeNode.requisite = false;
         treeNode.canvasObject.domElement.classList.remove("disabled");
         treeNode.canvasObject.domElement.classList.remove("requisite");
       });

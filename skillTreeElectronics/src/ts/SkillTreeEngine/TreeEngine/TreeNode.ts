@@ -3,7 +3,6 @@ import type { SkillTreeNode, NodeIndex, NodeId } from "../SkillTreeEngine";
 import * as CanvasObject from "./CanvasObject";
 import { Vector2D } from "./Vector";
 import {} from "./TreeRings";
-import type { number } from "astro:schema";
 const svgNS = "http://www.w3.org/2000/svg";
 
 // Class / Attribute Constants
@@ -16,7 +15,9 @@ export class TreeNode {
   #node_base: CanvasObject.Hexagon;
   #node_title: CanvasObject.Text;
   #tree_node_group: CanvasObject.Group;
-  
+  requisite_edges: Record<NodeId, TreeEdge> = {};
+  unlock_edges: Record<NodeId, TreeEdge> = {};
+  requisite: boolean = false;
 
   #disabled: boolean = false;
 
@@ -27,7 +28,7 @@ export class TreeNode {
 
     // calculate font size to fit within hexagon
     const n_char = skillTreeNode.title.length;
-    const font_size = Math.min((3 * radius) / n_char,max_text_font);
+    const font_size = Math.min((3 * radius) / n_char, max_text_font);
 
     const node_title_element: CanvasObject.Text = new CanvasObject.Text(
       skillTreeNode.title,
@@ -40,7 +41,6 @@ export class TreeNode {
     group.domElement.classList.add(node_group_class);
 
     visual_node.domElement.dataset[node_id_attribute_name] = skillTreeNode.id;
-   
 
     this.#tree_node_group = group;
     this.#node_base = visual_node;
@@ -53,6 +53,7 @@ export class TreeNode {
 
   set position(pos: Vector2D) {
     this.#tree_node_group.position = pos.clone();
+    this.update();
   }
 
   get title() {
@@ -85,15 +86,48 @@ export class TreeNode {
       this.#disabled = is_hidden;
       this.update();
     }
-    
   }
 
   update() {
     //disable update
-   
+    Object.values(this.requisite_edges).forEach((edge) => {
+      edge.update();
+    });
+
     const n_char = this.#skill_tree_node.title.length;
-    const font_size = Math.min((3 * this.#node_base._radius) / n_char,max_text_font);
+    const font_size = Math.min((3 * this.#node_base._radius) / n_char, max_text_font);
     this.#node_title.fontSize = font_size;
     this.#node_base.radius = this.#node_base._radius;
+  }
+}
+
+export class TreeEdge {
+  canvasLine: CanvasObject.Line;
+  start_node: TreeNode;
+  end_node: TreeNode;
+
+  constructor(from: TreeNode, to: TreeNode) {
+    this.canvasLine = new CanvasObject.Line(from.position, to.position);
+    this.start_node = from;
+    this.end_node = to;
+    this.canvasLine.domElement.classList.add("node-line");
+  }
+
+  update() {
+    this.canvasLine.x0 = this.start_node.position;
+    this.canvasLine.x1 = this.end_node.position;
+
+    if (this.end_node.requisite) {
+      this.canvasLine.domElement.classList.add("requisite");
+      console.log('requisite');
+    } else {
+      this.canvasLine.domElement.classList.remove("requisite");
+    }
+
+    if (this.end_node.disabled) {
+      this.canvasLine.domElement.classList.add("disabled");
+    } else {
+      this.canvasLine.domElement.classList.remove("disabled");
+    }
   }
 }
