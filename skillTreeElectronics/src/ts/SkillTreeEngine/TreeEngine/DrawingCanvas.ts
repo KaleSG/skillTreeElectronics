@@ -7,8 +7,10 @@ const svgNS = "http://www.w3.org/2000/svg";
 export class DrawingCanvas {
   _canvas_objects: Set<CanvasObject.CanvasObject> = new Set<CanvasObject.CanvasObject>;
   _svg_canvas: SVGSVGElement;
+  containerDom: HTMLElement;
 
   constructor(container_element: HTMLElement) {
+    this.containerDom = container_element;
     this._svg_canvas = document.createElementNS(svgNS, "svg");
 
     // Set svg world canvas to adapt to parent size

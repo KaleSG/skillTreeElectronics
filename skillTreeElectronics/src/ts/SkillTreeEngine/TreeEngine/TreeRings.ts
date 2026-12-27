@@ -16,17 +16,19 @@ export class TreeRings {
   treenode_index: Record<NodeId, TreeNode>;
   canvas: DrawingCanvas;
   world_center: Vector2D = new Vector2D([0, 0]);
-  direction: Vector2D = new Vector2D([1,0]);
+  direction: Vector2D = new Vector2D([1, 0]);
+  target_locked: boolean = false;
   #targetNode: TreeNode | undefined;
 
   constructor(canvas: DrawingCanvas, skilltreenode_index: NodeIndex = {}) {
     this.canvas = canvas;
+    const container = canvas.containerDom;
     this.skilltreenode_index = skilltreenode_index;
 
     this.treenode_index = {};
     Object.values(skilltreenode_index).forEach((node) => {
       let radius = 100;
-      if (node.id == 'root') {
+      if (node.id == "root") {
         radius = 150;
       }
       const addedTreeNode = new TreeNode(node, node_id_attribute_name, radius);
@@ -34,18 +36,42 @@ export class TreeRings {
       this.treenode_index[node.id] = addedTreeNode;
     });
 
-    canvas.domElement.addEventListener("mouseout", (mouseEvent) => {
-      const target_element = mouseEvent.target;
-      if (target_element instanceof SVGPolygonElement) {
-        if (node_id_attribute_name in target_element.dataset) {
-          // basically anything with this is guaranteed to be a node
-          this.clearTargetNode();
-          this.update();
+    // event handling
+    container.addEventListener("pointerout", (mouseEvent) => {
+      if (!this.target_locked) {
+        const target_element = mouseEvent.target;
+        if (target_element instanceof SVGPolygonElement) {
+          if (node_id_attribute_name in target_element.dataset) {
+            // basically anything with this is guaranteed to be a node
+            this.clearTargetNode();
+            this.update();
+          }
         }
       }
     });
 
-    canvas.domElement.addEventListener("mouseover", (mouseEvent) => {
+    container.addEventListener("pointerover", (mouseEvent) => {
+      if (!this.target_locked) {
+        const target_element = mouseEvent.target;
+        if (target_element instanceof SVGPolygonElement) {
+          if (node_id_attribute_name in target_element.dataset) {
+            // basically anything with this is guaranteed to be a node
+            const id = target_element.getAttribute(`data-${node_id_attribute_name}`);
+
+            if (id !== null) {
+              const targetNode = this.treenode_index[id];
+              if (targetNode !== undefined) {
+                //nodes that exist within the collection
+                this.setTargetNode(targetNode);
+              }
+            }
+          }
+        }
+      }
+    });
+
+    document.addEventListener("pointerdown", (mouseEvent) => {
+
       const target_element = mouseEvent.target;
       if (target_element instanceof SVGPolygonElement) {
         if (node_id_attribute_name in target_element.dataset) {
@@ -56,12 +82,21 @@ export class TreeRings {
             const targetNode = this.treenode_index[id];
             if (targetNode !== undefined) {
               //nodes that exist within the collection
+
               this.setTargetNode(targetNode);
+              this.target_locked = true;
+
+
             }
           }
         }
+      } else {
+        this.clearTargetNode();
+        this.target_locked = false;
       }
+
     });
+
     this.update();
   }
 
@@ -130,8 +165,8 @@ export class TreeRings {
     } else {
       Object.values(this.treenode_index).forEach((treeNode) => {
         treeNode.disabled = false;
-                    treeNode.canvasObject.domElement.classList.remove("disabled");
-                    treeNode.canvasObject.domElement.classList.remove("requisite");
+        treeNode.canvasObject.domElement.classList.remove("disabled");
+        treeNode.canvasObject.domElement.classList.remove("requisite");
       });
     }
 
@@ -170,16 +205,15 @@ export class TreeRings {
         const angle_translate = -total_angle / 2;
         const angleTranslateMatrice = Matrice2D.createRotationMatrice(angle_translate);
 
-
         let last_vertice_position: Vector2D;
         if (this.#targetNode !== undefined) {
-          const target_direction:Vector2D = Vector2D.subtract(this.#targetNode?.position,this.world_center);
+          const target_direction: Vector2D = Vector2D.subtract(this.#targetNode?.position, this.world_center);
 
           last_vertice_position = Vector2D.scale(target_direction.unit, layer_radius);
         } else {
           last_vertice_position = Vector2D.scale(this.direction.unit, layer_radius);
         }
-        
+
         layer_nodes.forEach((node) => {
           const translated = angleTranslateMatrice.applyToVector(last_vertice_position);
 
