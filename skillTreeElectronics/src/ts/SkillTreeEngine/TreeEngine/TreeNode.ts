@@ -3,16 +3,20 @@ import type { SkillTreeNode, NodeIndex, NodeId } from "../SkillTreeEngine";
 import * as CanvasObject from "./CanvasObject";
 import { Vector2D } from "./Vector";
 import {} from "./TreeRings";
+import type { number } from "astro:schema";
 const svgNS = "http://www.w3.org/2000/svg";
 
 // Class / Attribute Constants
 const node_group_class = "tree-node-group";
+
+const max_text_font: number = 50;
 
 export class TreeNode {
   #skill_tree_node: SkillTreeNode;
   #node_base: CanvasObject.Hexagon;
   #node_title: CanvasObject.Text;
   #tree_node_group: CanvasObject.Group;
+  
 
   #disabled: boolean = false;
 
@@ -23,7 +27,7 @@ export class TreeNode {
 
     // calculate font size to fit within hexagon
     const n_char = skillTreeNode.title.length;
-    const font_size = (3 * radius) / n_char;
+    const font_size = Math.min((3 * radius) / n_char,max_text_font);
 
     const node_title_element: CanvasObject.Text = new CanvasObject.Text(
       skillTreeNode.title,
@@ -88,7 +92,7 @@ export class TreeNode {
     //disable update
    
     const n_char = this.#skill_tree_node.title.length;
-    const font_size = (3 * this.#node_base._radius) / n_char;
+    const font_size = Math.min((3 * this.#node_base._radius) / n_char,max_text_font);
     this.#node_title.fontSize = font_size;
     this.#node_base.radius = this.#node_base._radius;
   }

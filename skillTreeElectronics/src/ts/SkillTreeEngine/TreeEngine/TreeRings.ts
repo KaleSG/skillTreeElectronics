@@ -16,7 +16,7 @@ export class TreeRings {
   treenode_index: Record<NodeId, TreeNode>;
   canvas: DrawingCanvas;
   world_center: Vector2D = new Vector2D([0, 0]);
-  direction: Vector2D = new Vector2D([1, 0]);
+  direction: Vector2D = new Vector2D([1,0]);
   #targetNode: TreeNode | undefined;
 
   constructor(canvas: DrawingCanvas, skilltreenode_index: NodeIndex = {}) {
@@ -25,7 +25,11 @@ export class TreeRings {
 
     this.treenode_index = {};
     Object.values(skilltreenode_index).forEach((node) => {
-      const addedTreeNode = new TreeNode(node, node_id_attribute_name, 100);
+      let radius = 100;
+      if (node.id == 'root') {
+        radius = 150;
+      }
+      const addedTreeNode = new TreeNode(node, node_id_attribute_name, radius);
       this.#addNode(addedTreeNode, node.layer);
       this.treenode_index[node.id] = addedTreeNode;
     });
@@ -166,8 +170,16 @@ export class TreeRings {
         const angle_translate = -total_angle / 2;
         const angleTranslateMatrice = Matrice2D.createRotationMatrice(angle_translate);
 
-        let last_vertice_position = Vector2D.scale(this.direction.unit, layer_radius);
 
+        let last_vertice_position: Vector2D;
+        if (this.#targetNode !== undefined) {
+          const target_direction:Vector2D = Vector2D.subtract(this.#targetNode?.position,this.world_center);
+
+          last_vertice_position = Vector2D.scale(target_direction.unit, layer_radius);
+        } else {
+          last_vertice_position = Vector2D.scale(this.direction.unit, layer_radius);
+        }
+        
         layer_nodes.forEach((node) => {
           const translated = angleTranslateMatrice.applyToVector(last_vertice_position);
 

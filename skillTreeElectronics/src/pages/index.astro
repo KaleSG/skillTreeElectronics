@@ -62,11 +62,40 @@ import "@style/global.css";
       return node;
     }
 
-    const root = makeNode("root", [],0,true);
+  const root = makeNode("root", [], 0, true);
 
-    const skillTreeNodeIndex: NodeIndex = { root: root,
-      test1: makeNode("test1",[["root"]],1)
-     };
+const skillTreeNodeIndex: NodeIndex = {
+  l5d: makeNode("l5d", [["l4c", "l4d"]], 5),
+  l3b: makeNode("l3b", [["l2a", "l2b"]], 3),
+  l7c: makeNode("l7c", [["l6c", "l6d"]], 7),
+  l1c: makeNode("l1c", [["root"]], 1),
+  l4a: makeNode("l4a", [["l3a", "l3b"]], 4),
+  l6b: makeNode("l6b", [["l5b"], ["l5c"]], 6),
+  l2d: makeNode("l2d", [["l1c"]], 2),
+  l5a: makeNode("l5a", [["l4a"]], 5),
+  l3e: makeNode("l3e", [["l2d"]], 3),
+  l7a: makeNode("l7a", [["l6a", "l6b"]], 7),
+  l4d: makeNode("l4d", [["l3d", "l3e"]], 4),
+  l2b: makeNode("l2b", [["l1a", "l1b"]], 2),
+  l6d: makeNode("l6d", [["l5e"]], 6),
+  l1a: makeNode("l1a", [["root"]], 1),
+  l5c: makeNode("l5c", [["l4b"], ["l4c"]], 5),
+  l3a: makeNode("l3a", [["l2a"]], 3),
+  l4e: makeNode("l4e", [["l3e"]], 4),
+  l6a: makeNode("l6a", [["l5a", "l5b"]], 6),
+  root: root,
+  l2c: makeNode("l2c", [["l1b"], ["l1c"]], 2),
+  l5e: makeNode("l5e", [["l4d"], ["l4e"]], 5),
+  l3d: makeNode("l3d", [["l2c", "l2d"]], 3),
+  l7b: makeNode("l7b", [["l6b"], ["l6c", "l2a"]], 7),
+  l4b: makeNode("l4b", [["l3b"]], 4),
+  l1b: makeNode("l1b", [["root"]], 1),
+  l6c: makeNode("l6c", [["l5c", "l5d"]], 6),
+  l2a: makeNode("l2a", [["l1a"]], 2),
+  l3c: makeNode("l3c", [["l2b"], ["l2c"]], 3),
+  l5b: makeNode("l5b", [["l4a", "l4b"]], 5),
+  l4c: makeNode("l4c", [["l3c"], ["l3d"]], 4),
+};
      
     const ring = new TreeRings(canvas, skillTreeNodeIndex);
   }
