@@ -11,7 +11,7 @@
 
   // Zoom
   const MIN_ZOOM = 0.25;
-  const MAX_ZOOM = 4;
+  const MAX_ZOOM = 5;
   const INITIAL_ZOOM = 1;
   const WHEEL_ZOOM_SPEED = 0.0015; // mouse wheel: zoom factor = e^(-deltaY * speed)
   const PINCH_WHEEL_ZOOM_SPEED = 0.01; // trackpad pinch (ctrl+wheel) sends much smaller deltas

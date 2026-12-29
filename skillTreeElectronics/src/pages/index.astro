@@ -62,39 +62,111 @@ import "@style/global.css";
       return node;
     }
 
-const root = makeNode("root", [], 0, true);
+const root = makeNode("arithmetic", [], 0, true);
 
 const skillTreeNodeIndex: NodeIndex = {
-  l7d: makeNode("l7d", [["l6c"], ["l1g"]], 7),
-  l3c: makeNode("l3c", [["l2b"], ["l2c"]], 3),
-  l1f: makeNode("l1f", [["root"]], 1),
-  l5b: makeNode("l5b", [["l4a", "l4b"]], 5),
-  l2a: makeNode("l2a", [["l1a", "l1b"]], 2),
-  l6c: makeNode("l6c", [["l5d"], ["l5b", "l3e"]], 6),
-  l1d: makeNode("l1d", [["root"]], 1),
-  l4b: makeNode("l4b", [["l3d"], ["l3e", "l1b"]], 4),
-  l7a: makeNode("l7a", [["l6a"]], 7),
-  l3e: makeNode("l3e", [["l2c"], ["l1a"]], 3),
-  root: root,
-  l5d: makeNode("l5d", [["l4b", "l2b"]], 5),
-  l1g: makeNode("l1g", [["root"]], 1),
-  l6a: makeNode("l6a", [["l5a", "l5b"]], 6),
-  l2c: makeNode("l2c", [["l1e", "l1f"]], 2),
-  l7e: makeNode("l7e", [["l6c", "l5a"]], 7),
-  l1a: makeNode("l1a", [["root"]], 1),
-  l3a: makeNode("l3a", [["l2a"]], 3),
-  l5c: makeNode("l5c", [["l4b"], ["l3c"]], 5),
-  l1c: makeNode("l1c", [["root"]], 1),
-  l7b: makeNode("l7b", [["l6a", "l6b"]], 7),
-  l4a: makeNode("l4a", [["l3a", "l3b", "l3c"]], 4),
-  l2b: makeNode("l2b", [["l1c"], ["l1d"]], 2),
-  l6b: makeNode("l6b", [["l5c"], ["l5d", "l1e"]], 6),
-  l1b: makeNode("l1b", [["root"]], 1),
-  l3d: makeNode("l3d", [["l2c", "l1g"]], 3),
-  l5a: makeNode("l5a", [["l4a"]], 5),
-  l7c: makeNode("l7c", [["l6b"], ["l6c", "l2a"]], 7),
-  l1e: makeNode("l1e", [["root"]], 1),
-  l3b: makeNode("l3b", [["l2a", "l2b"]], 3),
+  arithmetic: root,
+
+  // ═══════════════ MATH: FOUNDATIONS ═══════════════
+  algebra_1:      makeNode("algebra_1",      [["arithmetic"]], 1),
+  geometry:       makeNode("geometry",       [["arithmetic"]], 1),
+  algebra_2:      makeNode("algebra_2",      [["algebra_1"]], 2),
+  trigonometry:   makeNode("trigonometry",   [["algebra_1", "geometry"]], 2),
+  precalculus:    makeNode("precalculus",    [["algebra_2", "trigonometry"]], 3),
+  complex_numbers: makeNode("complex_numbers", [["algebra_2", "trigonometry"]], 3),
+  vectors:        makeNode("vectors",        [["algebra_2", "trigonometry"]], 3),
+
+  // ═══════════════ MATH: CALCULUS BRANCH ═══════════════
+  calculus_1:     makeNode("calculus_1",     [["precalculus"]], 4),
+  calculus_2:     makeNode("calculus_2",     [["calculus_1"]], 5),
+  sequences_series: makeNode("sequences_series", [["calculus_2"]], 6),
+  ode_first_order:  makeNode("ode_first_order",  [["calculus_2"]], 6),
+  ode_second_order: makeNode("ode_second_order", [["ode_first_order"]], 7),
+  probability_theory: makeNode("probability_theory", [["calculus_2"]], 6),
+  fourier_series: makeNode("fourier_series", [["sequences_series", "complex_numbers"]], 7),
+  laplace_transform: makeNode("laplace_transform", [["ode_first_order", "complex_numbers"]], 7),
+  fourier_transform: makeNode("fourier_transform", [["fourier_series"]], 8),
+
+  // ═══════════════ MATH: LINEAR ALGEBRA BRANCH ═══════════════
+  linear_systems: makeNode("linear_systems", [["algebra_2"]], 3),
+  determinants:   makeNode("determinants",   [["linear_systems"]], 4),
+  vector_spaces:  makeNode("vector_spaces",  [["linear_systems", "vectors"]], 4),
+  linear_transformations: makeNode("linear_transformations", [["vector_spaces"]], 5),
+  orthogonality:  makeNode("orthogonality",  [["vector_spaces"], ["vectors", "linear_systems"]], 5), // OR
+  eigen:          makeNode("eigen",          [["linear_transformations", "determinants"]], 6),
+  spectral_theorem_svd: makeNode("spectral_theorem_svd", [["eigen", "orthogonality"]], 7),
+
+  // ═══════════════ MATH: WHERE THE BRANCHES MERGE ═══════════════
+  // Multivariable calc: single-variable calculus AND linear maps (Jacobians, gradients as linear approximations)
+  multivariable_calc: makeNode("multivariable_calc", [["calculus_2", "linear_transformations"]], 6),
+  vector_calculus:    makeNode("vector_calculus",    [["multivariable_calc"]], 7),
+  complex_analysis:   makeNode("complex_analysis",   [["multivariable_calc", "complex_numbers"]], 7),
+  numerical_methods:  makeNode("numerical_methods",  [["calculus_2", "linear_systems"]], 6),
+  linear_ode_systems: makeNode("linear_ode_systems", [["ode_second_order", "eigen"]], 8),
+  pde_boundary_value: makeNode("pde_boundary_value", [["fourier_series", "ode_second_order", "multivariable_calc"]], 8),
+
+  // ═══════════════ PHYSICS ═══════════════
+  kinematics:     makeNode("kinematics",     [["algebra_2", "trigonometry"]], 3),
+  newtons_laws:   makeNode("newtons_laws",   [["kinematics", "vectors"]], 4),
+  work_energy:    makeNode("work_energy",    [["newtons_laws", "calculus_1"]], 5),
+  momentum_collisions: makeNode("momentum_collisions", [["newtons_laws"]], 5),
+  rotational_dynamics: makeNode("rotational_dynamics", [["work_energy", "momentum_collisions", "vectors"]], 6),
+  oscillations:   makeNode("oscillations",   [["work_energy", "calculus_2"]], 6),
+  thermodynamics: makeNode("thermodynamics", [["work_energy", "calculus_2"]], 6),
+  special_relativity: makeNode("special_relativity", [["momentum_collisions", "linear_transformations"]], 6), // Lorentz boosts as linear maps
+  electrostatics: makeNode("electrostatics", [["newtons_laws", "calculus_2", "vectors"]], 6),
+
+  lagrangian_mechanics: makeNode("lagrangian_mechanics", [["rotational_dynamics", "multivariable_calc"]], 7),
+  gauss_law_potential:  makeNode("gauss_law_potential",  [["electrostatics", "multivariable_calc"]], 7),
+  magnetism:      makeNode("magnetism",      [["electrostatics", "vectors"]], 7),
+  waves_optics:   makeNode("waves_optics",   [["oscillations", "multivariable_calc"]], 7),
+  stat_mech:      makeNode("stat_mech",      [["thermodynamics", "probability_theory"]], 7),
+
+  hamiltonian_mechanics: makeNode("hamiltonian_mechanics", [["lagrangian_mechanics", "ode_second_order"]], 8),
+  general_relativity:    makeNode("general_relativity",    [["special_relativity", "vector_calculus", "lagrangian_mechanics"]], 8),
+  maxwell_equations:     makeNode("maxwell_equations",     [["gauss_law_potential", "magnetism", "vector_calculus"]], 8),
+  quantum_mechanics:     makeNode("quantum_mechanics",     [["waves_optics", "eigen", "fourier_series", "complex_numbers"]], 8),
+
+  em_waves:           makeNode("em_waves",           [["maxwell_equations", "waves_optics"]], 9),
+  solid_state_physics: makeNode("solid_state_physics", [["quantum_mechanics", "stat_mech"]], 9),
+
+  // ═══════════════ ELECTRICAL ENGINEERING ═══════════════
+  // Circuits core
+  circuit_fundamentals: makeNode("circuit_fundamentals", [["linear_systems"]], 4),
+  circuit_analysis_dc:  makeNode("circuit_analysis_dc",  [["circuit_fundamentals", "linear_systems"]], 5), // nodal/mesh = Ax=b
+  ac_phasors:           makeNode("ac_phasors",           [["circuit_analysis_dc", "complex_numbers"]], 6),
+  opamp_circuits:       makeNode("opamp_circuits",       [["circuit_analysis_dc"]], 6),
+  transient_circuits:   makeNode("transient_circuits",   [["circuit_analysis_dc", "ode_first_order"]], 7),
+  s_domain_circuits:    makeNode("s_domain_circuits",    [["transient_circuits", "laplace_transform"]], 8),
+  frequency_response:   makeNode("frequency_response",   [["ac_phasors", "laplace_transform"]], 8),
+
+  // Digital
+  digital_logic:        makeNode("digital_logic",        [["circuit_fundamentals", "algebra_1"]], 5),
+  sequential_logic:     makeNode("sequential_logic",     [["digital_logic"]], 6),
+  computer_architecture: makeNode("computer_architecture", [["sequential_logic"]], 7),
+  embedded_systems:     makeNode("embedded_systems",     [["computer_architecture", "opamp_circuits"]], 8),
+  digital_vlsi:         makeNode("digital_vlsi",         [["sequential_logic", "diodes_transistors"]], 8),
+
+  // Devices & analog
+  diodes_transistors:   makeNode("diodes_transistors",   [["circuit_analysis_dc", "electrostatics"]], 7),
+  transistor_amplifiers: makeNode("transistor_amplifiers", [["diodes_transistors", "ac_phasors"]], 8),
+  analog_ic_design:     makeNode("analog_ic_design",     [["transistor_amplifiers", "frequency_response"]], 9),
+  semiconductor_device_physics: makeNode("semiconductor_device_physics", [["diodes_transistors", "quantum_mechanics"]], 9),
+
+  // Signals, controls, comms
+  signals_and_systems:  makeNode("signals_and_systems",  [["fourier_transform", "laplace_transform", "linear_transformations"]], 9),
+  control_systems:      makeNode("control_systems",      [["frequency_response", "linear_ode_systems"], ["frequency_response", "eigen"]], 9), // OR: classical vs state-space route
+  dsp:                  makeNode("dsp",                  [["signals_and_systems", "numerical_methods"]], 10),
+  communications:       makeNode("communications",       [["signals_and_systems", "probability_theory"]], 10),
+
+  // Power
+  power_systems:        makeNode("power_systems",        [["ac_phasors", "transient_circuits"]], 8),
+  power_electronics:    makeNode("power_electronics",    [["diodes_transistors", "transient_circuits"]], 8),
+  electromechanical_energy_conversion: makeNode("electromechanical_energy_conversion", [["magnetism", "power_systems"]], 9),
+
+  // Electromagnetics
+  transmission_lines:   makeNode("transmission_lines",   [["ac_phasors", "maxwell_equations"]], 9),
+  rf_and_antennas:      makeNode("rf_and_antennas",      [["transmission_lines", "em_waves"]], 10),
 };
      
     const ring = new TreeRings(canvas, skillTreeNodeIndex);
