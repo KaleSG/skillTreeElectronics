@@ -67,7 +67,6 @@ export class TreeRings {
           if (node_id_attribute_name in target_element.dataset) {
             // basically anything with this is guaranteed to be a node
             this.clearTargetNode();
-            this.update();
           }
         }
       }
